@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// The "receipts" format is a plain one-event-per-line file. The benchmark
+// The "kite" format is a plain one-event-per-line file. The benchmark
 // writes it, and it lets any other tool feed its history in.
 type nativeLine struct {
 	Kind   Kind      `json:"kind"`
@@ -29,7 +29,7 @@ func loadNative(lines []string, s *Session) {
 	}
 }
 
-// Write saves a session in the "receipts" format.
+// Write saves a session in the "kite" format.
 func Write(w io.Writer, s Session) error {
 	enc := json.NewEncoder(w)
 	for i, e := range s.Events {

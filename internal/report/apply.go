@@ -3,8 +3,8 @@ package report
 import "strings"
 
 const (
-	rulesStart = "<!-- receipts:start -->"
-	rulesEnd   = "<!-- receipts:end -->"
+	rulesStart = "<!-- kite:start -->"
+	rulesEnd   = "<!-- kite:end -->"
 )
 
 // Apply puts the rules into an instructions file such as CLAUDE.md, inside a

@@ -69,8 +69,8 @@ func loadFile(path string) (Session, error) {
 	case "codex":
 		s.Source = "codex"
 		loadCodex(lines, &s)
-	case "receipts":
-		s.Source = "receipts"
+	case "kite":
+		s.Source = "kite"
 		loadNative(lines, &s)
 	default:
 		s.Source = "claude"
@@ -91,7 +91,7 @@ func format(lines []string) string {
 			continue
 		}
 		if probe.Kind != "" {
-			return "receipts"
+			return "kite"
 		}
 		if probe.Type == "session_meta" || (probe.Type == "response_item" && probe.Payload != nil) {
 			return "codex"

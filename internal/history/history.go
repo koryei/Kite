@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/koryei/receipts/internal/redact"
+	"github.com/koryei/kite/internal/redact"
 )
 
 // Kind says who or what produced an event.
@@ -38,7 +38,7 @@ func (e Event) ID() string { return fmt.Sprintf("S%d.%d", e.Session, e.Seq) }
 // Session is one conversation with an agent, or one swarm run.
 type Session struct {
 	Number int
-	Source string // "claude", "codex", "atrui" or "receipts"
+	Source string // "claude", "codex", "atrui" or "kite"
 	Name   string // project or file name, never a full path
 	Start  time.Time
 	Events []Event

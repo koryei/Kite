@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/koryei/receipts/internal/casefile"
+	"github.com/koryei/kite/internal/casefile"
 )
 
 // What a retrieval system would search for, knowing the kinds of fault but not

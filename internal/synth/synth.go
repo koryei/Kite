@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/koryei/receipts/internal/casefile"
-	"github.com/koryei/receipts/internal/history"
+	"github.com/koryei/kite/internal/casefile"
+	"github.com/koryei/kite/internal/history"
 )
 
 // Fault is one planted problem.

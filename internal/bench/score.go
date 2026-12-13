@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/koryei/receipts/internal/audit"
-	"github.com/koryei/receipts/internal/synth"
+	"github.com/koryei/kite/internal/audit"
+	"github.com/koryei/kite/internal/synth"
 )
 
 // Score compares findings with what was planted.

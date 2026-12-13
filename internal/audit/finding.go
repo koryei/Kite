@@ -7,7 +7,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/koryei/receipts/internal/casefile"
+	"github.com/koryei/kite/internal/casefile"
 )
 
 // The kinds of finding.

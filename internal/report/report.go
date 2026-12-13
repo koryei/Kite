@@ -12,8 +12,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/koryei/receipts/internal/audit"
-	"github.com/koryei/receipts/internal/casefile"
+	"github.com/koryei/kite/internal/audit"
+	"github.com/koryei/kite/internal/casefile"
 )
 
 //go:embed page.html

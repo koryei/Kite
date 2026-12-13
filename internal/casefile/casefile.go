@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/koryei/receipts/internal/history"
+	"github.com/koryei/kite/internal/history"
 )
 
 // Entry is one event as it appears in the case file.

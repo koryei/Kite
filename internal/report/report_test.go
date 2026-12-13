@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/koryei/receipts/internal/audit"
-	"github.com/koryei/receipts/internal/casefile"
-	"github.com/koryei/receipts/internal/history"
+	"github.com/koryei/kite/internal/audit"
+	"github.com/koryei/kite/internal/casefile"
+	"github.com/koryei/kite/internal/history"
 )
 
 func TestHTMLEscapesHistoryText(t *testing.T) {

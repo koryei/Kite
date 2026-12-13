@@ -3,9 +3,9 @@ package bench
 import (
 	"testing"
 
-	"github.com/koryei/receipts/internal/audit"
-	"github.com/koryei/receipts/internal/casefile"
-	"github.com/koryei/receipts/internal/synth"
+	"github.com/koryei/kite/internal/audit"
+	"github.com/koryei/kite/internal/casefile"
+	"github.com/koryei/kite/internal/synth"
 )
 
 func TestGrade(t *testing.T) {

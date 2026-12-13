@@ -11,12 +11,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/koryei/receipts/internal/audit"
-	"github.com/koryei/receipts/internal/bench"
-	"github.com/koryei/receipts/internal/casefile"
-	"github.com/koryei/receipts/internal/history"
-	"github.com/koryei/receipts/internal/report"
-	"github.com/koryei/receipts/internal/synth"
+	"github.com/koryei/kite/internal/audit"
+	"github.com/koryei/kite/internal/bench"
+	"github.com/koryei/kite/internal/casefile"
+	"github.com/koryei/kite/internal/history"
+	"github.com/koryei/kite/internal/report"
+	"github.com/koryei/kite/internal/synth"
 )
 
 func scan(_ context.Context, args []string) error {
@@ -126,7 +126,7 @@ func ask(ctx context.Context, args []string) error {
 		return err
 	}
 	if len(rest) == 0 {
-		return errors.New(`usage: receipts ask [PATH...] "question"`)
+		return errors.New(`usage: kite ask [PATH...] "question"`)
 	}
 	f, err := o.load(rest[:len(rest)-1])
 	if err != nil {
@@ -177,7 +177,7 @@ func demo(_ context.Context, args []string) error {
 
 func runBench(ctx context.Context, args []string) error {
 	o := newOptions("bench")
-	dir := o.flags.String("demo", "out/demo", "folder written by receipts demo")
+	dir := o.flags.String("demo", "out/demo", "folder written by kite demo")
 	window := o.flags.Int("window", 128_000, "context of the short model being imitated")
 	only := o.flags.String("strategies", strings.Join(bench.Strategies, ","), "which to run")
 	if _, err := o.parse(args); err != nil {

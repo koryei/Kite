@@ -11,11 +11,11 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/koryei/receipts/internal/bench"
-	"github.com/koryei/receipts/internal/casefile"
-	"github.com/koryei/receipts/internal/dashboard"
-	"github.com/koryei/receipts/internal/history"
-	"github.com/koryei/receipts/internal/synth"
+	"github.com/koryei/kite/internal/bench"
+	"github.com/koryei/kite/internal/casefile"
+	"github.com/koryei/kite/internal/dashboard"
+	"github.com/koryei/kite/internal/history"
+	"github.com/koryei/kite/internal/synth"
 )
 
 // study measures how each method holds up as histories grow.
