@@ -19,6 +19,10 @@ method uses the same model, the same instructions and the same quote checking.
 | Whole history | Everything, in one request per kind of fault |
 | Keyword search | One 128K-token selection, ranked by BM25 against generic queries |
 | Separate chunks | Every 128K-token chunk, each on its own |
+| Chunks with notes | The same chunks in order, carrying notes from each to the next |
+
+Chunks with notes is the strongest alternative here: it is how an agent with a
+small context would really work through a long history.
 
 The instructions were adjusted while looking at histories made with seeds 11 and
 23. **The numbers below come from seeds 51, 67 and 79, run once, after the last
@@ -29,12 +33,15 @@ change.**
 | Method | Seed 51 | Seed 67 | Seed 79 | Total found | Reports that were right | Look-alikes reported |
 |---|---|---|---|---|---|---|
 | Whole history | 16/16 | 16/16 | 16/16 | **48/48** | **100%** | **0/24** |
+| Chunks with notes | 12/16 | 11/16 | 9/16 | 32/48 | 55% | 2/24 |
 | Keyword search | 10/16 | 9/16 | 9/16 | 28/48 | 85% | 5/24 |
 | Separate chunks | 3/16 | 4/16 | 4/16 | 11/48 | 24% | 3/24 |
 
 Cost per history at list price: about $0.23 for the whole history, $0.03 for
-keyword search and $0.32 for separate chunks. Five questions over 1.5 million
-tokens are cheap because all but the first is served from the prompt cache.
+keyword search, $0.32 for separate chunks and $0.35 for chunks with notes. Five
+questions over 1.5 million tokens are cheap because all but the first is served
+from the prompt cache. Chunks with notes also needs 56 requests per history, one
+after another, and took 20 to 33 minutes.
 
 ## What this does not show
 
