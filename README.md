@@ -14,7 +14,7 @@ you down, with a word-for-word quote for each half of the story.
 | **Undid a fix** | A later "cleanup" removed the guard against double charges |
 | **Made the same mistake** | It worked out why a command fails, then ran it that way again |
 
-![A receipts report: 14 findings, each drawn as an arc across 1.8 million tokens of history](docs/report.png)
+![A receipts report: 16 findings, each drawn as an arc across 1.5 million tokens of history](docs/report.png)
 
 You get a report page with a timeline, where each arc joins the two halves of a
 finding, and a ready-made block of rules to paste into `CLAUDE.md` or
@@ -59,7 +59,7 @@ seen everything.
    left: was the rule lifted, was the test run again, was the code replaced?
 5. The history always comes first in the request, so after the first read every
    question, including `ask`, is served from the prompt cache at a tenth of the
-   price. That is what makes reading 1.8 million tokens five times cheap.
+   price. That is what makes reading 1.5 million tokens five times cheap.
 
 ## Your history is private
 
