@@ -24,8 +24,8 @@ means having seen everything.
 - [x] Planted-fault benchmark, with held-out histories
 - [x] Live dashboard and a study of how each method holds up as histories grow
 - [x] Public repository, releases and example report
-- [ ] One command with no arguments that finds this project's history
-- [ ] Put the findings back into the project's instructions file
+- [x] One command with no arguments that finds this project's history
+- [x] Put the findings back into the project's instructions file
 - [ ] Publish the scaling study once it has finished
 
 ## Honesty rules
