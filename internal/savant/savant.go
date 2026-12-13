@@ -82,7 +82,12 @@ type Event struct {
 
 var requests atomic.Int64
 
-const attempts = 6
+// A busy service is normal when running at the limit, so try for several minutes
+// and never wait more than a minute between tries.
+const (
+	attempts   = 12
+	longestGap = time.Minute
+)
 
 // defaultStall is generous: a very large request can be quiet for minutes while
 // the model reads it.
@@ -138,7 +143,7 @@ func (c *Client) Complete(ctx context.Context, req Request) (Reply, error) {
 		if err == nil || !errors.As(err, &again) || attempt == attempts {
 			return reply, err
 		}
-		pause := max(wait, again.wait)
+		pause := max(min(wait, longestGap), again.wait)
 		if c.Notify != nil {
 			c.Notify(fmt.Sprintf("%v; retrying in %s", err, pause.Round(time.Second)))
 		}
