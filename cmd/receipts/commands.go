@@ -182,6 +182,7 @@ func runBench(ctx context.Context, args []string) error {
 		return err
 	}
 	describe(f)
+	client.Notify = func(s string) { fmt.Fprintln(os.Stderr, time.Now().Format("15:04:05"), s) }
 	table := "| Strategy | Requests | History seen | Found | Recall | Precision | Decoys reported | Cost |\n|---|---|---|---|---|---|---|---|\n"
 	for _, name := range strings.Split(*only, ",") {
 		row, err := bench.Compare(ctx, client, f, truth, name, *window)
