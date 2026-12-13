@@ -1,15 +1,18 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/koryei/receipts/internal/casefile"
 	"github.com/koryei/receipts/internal/history"
+	"github.com/koryei/receipts/internal/ledger"
 	"github.com/koryei/receipts/internal/report"
 	"github.com/koryei/receipts/internal/savant"
 )
@@ -71,11 +74,33 @@ func (o options) client() (*savant.Client, error) {
 	if base == "" {
 		base = "https://api.subq.ai/v1"
 	}
-	return &savant.Client{
+	client := &savant.Client{
 		BaseURL: base, Key: key, Model: *o.model, Effort: *o.effort,
 		Backoff: 10 * time.Second,
 		Notify:  func(s string) { fmt.Fprintln(os.Stderr, s) },
-	}, nil
+		// Kept below the published limits of 10 requests and 5M input tokens.
+		Gate: savant.NewGate(8, 4_600_000),
+	}
+	record(client, o.flags.Name())
+	return client, nil
+}
+
+// ledgerPath is where usage is counted for the dashboard.
+func ledgerPath() string {
+	return cmp.Or(os.Getenv("RECEIPTS_LEDGER"), filepath.Join("out", "ledger.jsonl"))
+}
+
+// record counts a client's requests under a job name.
+func record(client *savant.Client, job string) {
+	path := ledgerPath()
+	client.Observe = func(e savant.Event) {
+		// Counting must never break an audit, so a failed write is ignored.
+		_ = ledger.Append(path, ledger.Entry{
+			Time: time.Now(), ID: e.ID, Job: job, Status: e.Status,
+			Prompt: e.Usage.Prompt, Cached: e.Usage.Details.Cached, Completion: e.Usage.Completion,
+			Seconds: e.Elapsed.Seconds(),
+		})
+	}
 }
 
 // describe says what is about to be sent.
