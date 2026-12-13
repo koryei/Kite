@@ -82,12 +82,15 @@ func build(f *casefile.File, r audit.Result) view {
 		}
 	}
 	furthest := 0
+	for _, finding := range r.Findings {
+		furthest = max(furthest, finding.Distance)
+	}
 	for i, finding := range r.Findings {
 		setup, _ := f.Find(finding.Setup.ID)
 		proof, _ := f.Find(finding.Proof.ID)
-		furthest = max(furthest, finding.Distance)
 		from, to := x(setup.Offset), x(proof.Offset)
-		rise := (height - 24) * math.Sqrt((to-from)/width)
+		// The widest arc fills the drawing; the others are sized against it.
+		rise := (height - 16) * math.Sqrt(float64(finding.Distance)/float64(max(furthest, 1)))
 		v.Cards = append(v.Cards, card{
 			N: i + 1, Finding: finding, Label: labels[finding.Type], Apart: Count(finding.Distance),
 			Arc: template.HTMLAttr(fmt.Sprintf(`d="M %.1f %.0f C %.1f %.1f, %.1f %.1f, %.1f %.0f"`,
