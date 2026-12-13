@@ -22,7 +22,7 @@ import (
 func study(ctx context.Context, args []string) error {
 	o := newOptions("study")
 	out := o.flags.String("out", "out/study", "folder for results")
-	sizes := o.flags.String("sizes", "100000,300000,700000,1400000,2300000", "history sizes to try, in tokens")
+	sizes := o.flags.String("sizes", "500000,900000,1400000,2300000", "history sizes to try, in tokens; the smallest possible is about 500000")
 	seeds := o.flags.String("seeds", "101,102,103", "one history per seed at each size")
 	goal := o.flags.String("seed-range", "", "instead of -seeds, every seed in a range such as 101-112")
 	methods := o.flags.String("strategies", "whole,retrieval", "methods to compare")
