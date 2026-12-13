@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -27,6 +26,7 @@ func study(ctx context.Context, args []string) error {
 	seeds := o.flags.String("seeds", "101,102,103", "one history per seed at each size")
 	goal := o.flags.String("seed-range", "", "instead of -seeds, every seed in a range such as 101-112")
 	methods := o.flags.String("strategies", "whole,retrieval", "methods to compare")
+	extra := o.flags.String("bulk-seeds", "", "a further range of seeds, such as 201-600, run with the whole history at large sizes only")
 	window := o.flags.Int("window", 128_000, "context of the short model being imitated")
 	if _, err := o.parse(args); err != nil {
 		return err
@@ -38,62 +38,33 @@ func study(ctx context.Context, args []string) error {
 	if err := os.MkdirAll(*out, 0o700); err != nil {
 		return err
 	}
-	var wait sync.WaitGroup
-	var mu sync.Mutex
-	var failures []error
-	// The client's gate decides how much really runs at once. More audits than
-	// it admits are kept waiting so a free place is filled straight away, but not
-	// so many that memory fills with large histories.
-	slots := make(chan struct{}, 32)
 	list := split(*seeds)
-	if from, to, found := strings.Cut(*goal, "-"); found {
-		list = nil
-		for n, last := atoi(from), atoi(to); n > 0 && n <= last; n++ {
-			list = append(list, n)
-		}
+	if *goal != "" {
+		list = seedRange(*goal)
 	}
+	plan := plan(*out, split(*sizes), list, strings.Split(*methods, ","), seedRange(*extra))
 	// Say how much is planned, counting what earlier runs already measured.
-	planned := len(split(*sizes)) * len(list) * len(strings.Split(*methods, ","))
-	if extra, err := filepath.Glob(filepath.Join(*out, "*.json")); err == nil {
-		for _, file := range extra {
-			if !covered(filepath.Base(file), split(*sizes), list, *methods) {
-				planned++
-			}
-		}
-	}
-	if err := os.WriteFile(filepath.Join(*out, "planned"), []byte(strconv.Itoa(planned)), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(*out, "planned"), []byte(strconv.Itoa(plan.total)), 0o600); err != nil {
 		return err
 	}
-	// Seeds on the outside, so every size gets its first result early. Large
-	// histories go first within a seed, leaving small ones to fill the gaps.
-	largestFirst := split(*sizes)
-	slices.Sort(largestFirst)
-	slices.Reverse(largestFirst)
-	for _, seed := range list {
-		for _, size := range largestFirst {
-			for _, method := range strings.Split(*methods, ",") {
-				path := filepath.Join(*out, fmt.Sprintf("%d-%d-%s.json", size, seed, method))
-				if _, err := os.Stat(path); err == nil {
-					continue // already measured, so a stopped study can resume
-				}
-				wait.Add(1)
-				slots <- struct{}{}
-				go func() {
-					defer wait.Done()
-					defer func() { <-slots }()
-					job := *client
-					record(&job, fmt.Sprintf("study %s %s seed %d", report1(size), method, seed))
-					err := measure(ctx, &job, path, size, uint64(seed), method, *window)
-					if err != nil {
-						mu.Lock()
-						failures = append(failures, fmt.Errorf("%s: %w", filepath.Base(path), err))
-						mu.Unlock()
-					}
-				}()
-			}
+	var mu sync.Mutex
+	var failures []error
+	run := func(a auditJob) {
+		job := *client
+		record(&job, fmt.Sprintf("study %s %s seed %d", report1(a.size), a.method, a.seed))
+		if err := measure(ctx, &job, a.path, a.size, uint64(a.seed), a.method, *window); err != nil {
+			mu.Lock()
+			failures = append(failures, fmt.Errorf("%s: %w", filepath.Base(a.path), err))
+			mu.Unlock()
 		}
 	}
-	wait.Wait()
+	// The service takes about as long over a small request as a large one, so
+	// large audits fill most of the room and a few small ones run beside them.
+	var lanes sync.WaitGroup
+	lanes.Add(2)
+	go func() { defer lanes.Done(); runLane(plan.bulk, 12, run) }()
+	go func() { defer lanes.Done(); runLane(plan.side, 2, run) }()
+	lanes.Wait()
 	return errors.Join(failures...)
 }
 
@@ -128,13 +99,6 @@ func measure(ctx context.Context, m bench.Model, path string, size int, seed uin
 func atoi(s string) int {
 	n, _ := strconv.Atoi(strings.TrimSpace(s))
 	return n
-}
-
-// covered reports whether a result file is one this study would produce.
-func covered(name string, sizes, seeds []int, methods string) bool {
-	parts := strings.SplitN(strings.TrimSuffix(name, ".json"), "-", 3)
-	return len(parts) == 3 && slices.Contains(sizes, atoi(parts[0])) &&
-		slices.Contains(seeds, atoi(parts[1])) && slices.Contains(strings.Split(methods, ","), parts[2])
 }
 
 func split(list string) []int {
