@@ -84,9 +84,18 @@ seen everything.
 
 `receipts demo` writes a made-up but realistic history with known faults planted
 in it, plus look-alikes that are not faults (a rule that was lifted, a test that
-was fixed before the claim). `receipts bench` then audits it three ways: the
-whole history at once, in small windows, and by keyword retrieval into one small
-window. See [`docs/BENCHMARK.md`](docs/BENCHMARK.md) for the results.
+was fixed before the claim). `receipts bench` then audits it in different ways.
+On three histories of about 1.5 million tokens, with 48 planted faults in all:
+
+| What the model sees | Faults found | Reports that were right |
+|---|---|---|
+| The whole history | **48 of 48** | **100%** |
+| Small parts in turn, keeping notes | 32 of 48 | 55% |
+| A keyword search's selection | 28 of 48 | 85% |
+| Small parts, each on its own | 11 of 48 | 24% |
+
+These are made-up histories, which are tidier than real ones. The method and its
+limits are in [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
 
 ## Limits
 
