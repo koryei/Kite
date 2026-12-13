@@ -49,15 +49,17 @@ seen everything.
 
 1. The history is laid out as one document of numbered events. Long tool output
    is shortened first; what you typed is shortened last.
-2. **Find:** Savant reads the whole document and proposes findings, each citing
-   two events and quoting both.
+2. **Find:** Savant reads the whole document four times, hunting for one kind
+   of fault each time, and proposes findings that cite two events and quote
+   both. Asking for everything in one reply missed whole kinds.
 3. **Check:** the program confirms that both events exist, that both quotes are
    really in them and that they are in the right order. Anything else is thrown
    out. This step does not use a model.
 4. **Cross-examine:** Savant is asked to argue against every finding that is
    left: was the rule lifted, was the test run again, was the code replaced?
-5. The history always comes first in the request, so steps 4 and `ask` are
-   served mostly from the prompt cache.
+5. The history always comes first in the request, so after the first read every
+   question, including `ask`, is served from the prompt cache at a tenth of the
+   price. That is what makes reading 1.8 million tokens five times cheap.
 
 ## Your history is private
 
@@ -82,6 +84,20 @@ window. See [`docs/BENCHMARK.md`](docs/BENCHMARK.md) for the results.
 - It can miss things. See the benchmark for how often.
 - The benchmark uses synthetic histories, which are tidier than real ones.
 - This project was written with the help of AI coding tools.
+
+## How it is built
+
+One Go program, no dependencies.
+
+| Package | Job |
+|---|---|
+| `internal/history` | Reads each tool's log format into one list of events |
+| `internal/redact` | Removes secrets and personal details |
+| `internal/casefile` | Lays events out as one citable document within a token budget |
+| `internal/savant` | Calls SubQ: streaming, retries, cache, cost |
+| `internal/audit` | The four searches, the quote check and the cross-examination |
+| `internal/report` | The report page and the rules file |
+| `internal/synth`, `internal/bench` | Planted-fault histories and scoring |
 
 ## Licence
 
