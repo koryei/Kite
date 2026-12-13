@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -66,13 +67,53 @@ type Client struct {
 	HTTP    *http.Client
 	Backoff time.Duration // first wait before a retry
 	Stall   time.Duration // longest silence before a request is given up
+	Gate    *Gate         // optional; shared by every client using one key
+	// Observe, if set, is told when each request starts and ends.
+	Observe func(Event)
 }
+
+// Event is a request starting or ending, for whoever is keeping count.
+type Event struct {
+	ID      string
+	Status  string // "start", "ok" or "error"
+	Usage   Usage
+	Elapsed time.Duration
+}
+
+var requests atomic.Int64
 
 const attempts = 6
 
 // defaultStall is generous: a very large request can be quiet for minutes while
 // the model reads it.
 const defaultStall = 10 * time.Minute
+
+// observed runs one attempt inside the gate and reports it.
+func (c *Client) observed(ctx context.Context, req Request) (Reply, error, time.Time) {
+	if c.Gate != nil {
+		size := 0
+		for _, m := range req.Messages {
+			size += len(m.Content) / 4
+		}
+		defer c.Gate.enter(size)()
+	}
+	start := time.Now()
+	id := fmt.Sprintf("%d-%d", start.UnixNano(), requests.Add(1))
+	c.report(Event{ID: id, Status: "start"})
+	reply, err := c.once(ctx, req)
+	status := "ok"
+	if err != nil {
+		status = "error"
+	}
+	c.report(Event{ID: id, Status: status, Usage: reply.Usage, Elapsed: time.Since(start)})
+	return reply, err, start
+}
+
+func (c *Client) report(e Event) {
+	if c.Observe != nil {
+		c.Observe(e)
+	}
+}
 
 // retryable marks a failure worth trying again, and how long to wait first.
 type retryable struct {
@@ -89,8 +130,7 @@ func (c *Client) Complete(ctx context.Context, req Request) (Reply, error) {
 		wait = 5 * time.Second
 	}
 	for attempt := 1; ; attempt++ {
-		start := time.Now()
-		reply, err := c.once(ctx, req)
+		reply, err, start := c.observed(ctx, req)
 		if err == nil && c.Notify != nil {
 			c.Notify(fmt.Sprintf("answered after %s (%d input tokens, %d cached)", time.Since(start).Round(time.Second), reply.Usage.Prompt, reply.Usage.Details.Cached))
 		}

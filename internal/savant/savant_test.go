@@ -53,3 +53,20 @@ func TestCompleteGivesUpOnASilentConnection(t *testing.T) {
 		t.Fatalf("calls %d, err %v", calls, err)
 	}
 }
+
+func TestGateHoldsBackWhatWouldNotFit(t *testing.T) {
+	g := NewGate(2, 100)
+	first := g.enter(80)
+	entered := make(chan struct{})
+	go func() {
+		defer g.enter(50)()
+		close(entered)
+	}()
+	select {
+	case <-entered:
+		t.Fatal("80 + 50 tokens must not run together")
+	case <-time.After(50 * time.Millisecond):
+	}
+	first()
+	<-entered
+}
