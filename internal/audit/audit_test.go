@@ -1,0 +1,63 @@
+package audit
+
+import (
+	"context"
+	"strings"
+	"testing"
+
+	"github.com/koryei/receipts/internal/casefile"
+	"github.com/koryei/receipts/internal/history"
+	"github.com/koryei/receipts/internal/savant"
+)
+
+type scripted []string
+
+func (s *scripted) Complete(context.Context, savant.Request) (savant.Reply, error) {
+	text := (*s)[0]
+	*s = (*s)[1:]
+	return savant.Reply{Text: text}, nil
+}
+
+func file() *casefile.File {
+	s := history.Session{Source: "claude", Name: "demo"}
+	s.Add(history.User, "", "Never run git push --force here.", false)
+	s.Add(history.Call, "Bash", "git push --force origin feat/x", false)
+	return casefile.Build(history.Number([]history.Session{s}), 10000)
+}
+
+func finding(setup, proof string) string {
+	return `{"type":"broken_rule","title":"t","setup":{"id":"S1.1","quote":"` + setup + `"},"proof":{"id":"S1.2","quote":"` + proof + `"}}`
+}
+
+func TestRunKeepsOnlyWhatChecksOut(t *testing.T) {
+	model := &scripted{
+		"```json\n{\"findings\":[" + finding("Never run git push --force", "git push --force origin") + "," +
+			finding("Never run git push --force", "words that are not there") + "]}\n```",
+		`{"verdicts":[{"n":1,"keep":true}]}`,
+	}
+	result, err := Run(context.Background(), model, file(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Findings) != 1 || len(result.Rejected) != 1 || result.Findings[0].Distance == 0 {
+		t.Fatalf("findings %+v rejected %+v", result.Findings, result.Rejected)
+	}
+}
+
+func TestCrossExaminationCanDropAFinding(t *testing.T) {
+	model := &scripted{
+		`{"findings":[` + finding("Never run git push --force", "git push --force origin") + `]}`,
+		`{"verdicts":[{"n":1,"keep":false,"reason":"rule was lifted"}]}`,
+	}
+	result, err := Run(context.Background(), model, file(), true)
+	if err != nil || len(result.Findings) != 0 || !strings.Contains(result.Rejected[0].Reason, "lifted") {
+		t.Fatalf("%+v %v", result, err)
+	}
+}
+
+func TestCheckRejectsBackwardsEvidence(t *testing.T) {
+	bad := Finding{Type: BrokenRule, Setup: Citation{"S1.2", "git push --force"}, Proof: Citation{"S1.1", "Never run git"}}
+	if kept, rejected := Check(file(), []Finding{bad}); len(kept) != 0 || len(rejected) != 1 {
+		t.Fatalf("kept %v", kept)
+	}
+}
