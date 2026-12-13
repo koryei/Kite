@@ -14,9 +14,12 @@ you down, with a word-for-word quote for each half of the story.
 | **Undid a fix** | A later "cleanup" removed the guard against double charges |
 | **Made the same mistake** | It worked out why a command fails, then ran it that way again |
 
+![A receipts report: 14 findings, each drawn as an arc across 1.8 million tokens of history](docs/report.png)
+
 You get a report page with a timeline, where each arc joins the two halves of a
 finding, and a ready-made block of rules to paste into `CLAUDE.md` or
-`AGENTS.md`.
+`AGENTS.md`. There is a [full example report](docs/example/report.html),
+made from a made-up history.
 
 ## Use it
 
