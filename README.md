@@ -2,6 +2,9 @@
 
 **Your coding agent said it was done. Check the receipts.**
 
+[![CI](https://github.com/koryei/receipts/actions/workflows/ci.yml/badge.svg)](https://github.com/koryei/receipts/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
+
 Coding agents work for hours across many sessions. Nobody reads all of it.
 `receipts` does: it gives your whole agent history to
 [SubQ Savant](https://subq.ai) **all at once** and shows where the agent let you
@@ -120,6 +123,6 @@ One Go program, no dependencies.
 | `internal/synth`, `internal/bench` | Planted-fault histories and scoring |
 | `internal/ledger`, `internal/dashboard` | Usage counts and the live dashboard |
 
-## Licence
+## License
 
-MIT. Not affiliated with SubQ, Anthropic or OpenAI.
+[Apache 2.0](LICENSE). Not affiliated with SubQ, Anthropic or OpenAI.
