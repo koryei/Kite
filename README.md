@@ -26,19 +26,29 @@ made from a made-up history.
 
 ## Use it
 
-You need [Go](https://go.dev) 1.27 or newer and a SubQ API key.
+You need [Go](https://go.dev) 1.27 or newer and a [SubQ](https://subq.ai) API
+key. Ready-made programs are on the
+[releases page](https://github.com/koryei/receipts/releases) if you would rather
+not install Go.
 
 ```bash
 go install github.com/koryei/receipts/cmd/receipts@latest
 export SUBQ_API_KEY=your-key
 
-receipts scan  ~/.claude/projects/<your-project>     # what is in there; no network
-receipts audit ~/.claude/projects/<your-project>     # writes out/report.html
-receipts ask   ~/.claude/projects/<your-project> "Why did we stop using Redis?"
+cd your-project
+receipts scan                      # what is there; nothing is sent
+receipts audit                     # writes out/report.html
+receipts audit -apply CLAUDE.md    # and teaches your agent not to repeat it
+receipts ask "Why did we stop using Redis?"
 ```
 
-It reads Claude Code transcripts, Codex rollout files and
-[Atrui](https://github.com/koryei/Atrui) swarm runs, one file or a whole folder.
+With no path, `receipts` finds the Claude Code and Codex sessions that ran in the
+folder you are in. You can also point it at one transcript, a folder of them, or
+an [Atrui](https://github.com/koryei/Atrui) swarm run.
+
+`-apply` writes the rules into a marked block, replaces that block next time, and
+prints what it wrote. Read it: your agent will follow those lines, and they come
+from a model reading your history.
 
 ## Watch it work
 
