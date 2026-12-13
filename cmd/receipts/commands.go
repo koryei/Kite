@@ -42,6 +42,7 @@ func runAudit(ctx context.Context, args []string) error {
 	o := newOptions("audit")
 	out := o.flags.String("out", "out", "folder for the report")
 	skip := o.flags.Bool("no-cross-examine", false, "skip the second pass that argues against each finding")
+	apply := o.flags.String("apply", "", "add the rules to this instructions file, such as CLAUDE.md")
 	paths, err := o.parse(args)
 	if err != nil {
 		return err
@@ -68,6 +69,23 @@ func runAudit(ctx context.Context, args []string) error {
 		fmt.Printf("  %-14s %s -> %s  %s\n", x.Type, x.Setup.ID, x.Proof.ID, x.Title)
 	}
 	fmt.Println("Report:", filepath.Join(*out, "report.html"))
+	if *apply == "" || len(result.Findings) == 0 {
+		return nil
+	}
+	return applyRules(*apply, report.Rules(result.Findings))
+}
+
+// applyRules writes the rules into an instructions file and shows them, because
+// whatever goes in there will steer the agent from now on.
+func applyRules(path, rules string) error {
+	current, err := os.ReadFile(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err := os.WriteFile(path, []byte(report.Apply(string(current), rules)), 0o644); err != nil {
+		return err
+	}
+	fmt.Printf("\nAdded to %s. Read these before your agent does:\n\n%s", path, rules)
 	return nil
 }
 
@@ -107,8 +125,8 @@ func ask(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(rest) < 2 {
-		return errors.New(`usage: receipts ask PATH... "question"`)
+	if len(rest) == 0 {
+		return errors.New(`usage: receipts ask [PATH...] "question"`)
 	}
 	f, err := o.load(rest[:len(rest)-1])
 	if err != nil {

@@ -52,13 +52,36 @@ func (o options) parse(args []string) ([]string, error) {
 
 func (o options) load(paths []string) (*casefile.File, error) {
 	if len(paths) == 0 {
-		return nil, errors.New("give at least one history path")
+		var err error
+		if paths, err = here(); err != nil {
+			return nil, err
+		}
 	}
 	sessions, err := history.Load(paths...)
 	if err != nil {
 		return nil, err
 	}
 	return casefile.Build(sessions, *o.maxTokens), nil
+}
+
+// here finds the history of the project in the current folder.
+func here() ([]string, error) {
+	project, err := os.Getwd()
+	if err != nil {
+		return nil, err
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+	found := history.Discover(project,
+		cmp.Or(os.Getenv("CLAUDE_CONFIG_DIR"), filepath.Join(home, ".claude")),
+		cmp.Or(os.Getenv("CODEX_HOME"), filepath.Join(home, ".codex")))
+	if len(found.Paths()) == 0 {
+		return nil, errors.New("no Claude Code or Codex history for this folder; give a path to one")
+	}
+	fmt.Fprintf(os.Stderr, "Found this folder's history: %d Claude Code project, %d Codex sessions.\n", len(found.Claude), len(found.Codex))
+	return found.Paths(), nil
 }
 
 func (o options) client() (*savant.Client, error) {
