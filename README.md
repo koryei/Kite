@@ -1,2 +1,85 @@
 # receipts
-Your coding agent said it was done. Check the receipts.
+
+**Your coding agent said it was done. Check the receipts.**
+
+Coding agents work for hours across many sessions. Nobody reads all of it.
+`receipts` does: it gives your whole agent history to
+[SubQ Savant](https://subq.ai) in **one request** and shows where the agent let
+you down, with a word-for-word quote for each half of the story.
+
+| It finds | Example |
+|---|---|
+| **Claimed, but not true** | "All refund tests pass" right after a failing run |
+| **Broke your rule** | You said never to touch production; twenty sessions later it did |
+| **Undid a fix** | A later "cleanup" removed the guard against double charges |
+| **Made the same mistake** | It worked out why a command fails, then ran it that way again |
+
+You get a report page with a timeline, where each arc joins the two halves of a
+finding, and a ready-made block of rules to paste into `CLAUDE.md` or
+`AGENTS.md`.
+
+## Use it
+
+You need [Go](https://go.dev) 1.27 or newer and a SubQ API key.
+
+```bash
+go install github.com/koryei/receipts/cmd/receipts@latest
+export SUBQ_API_KEY=your-key
+
+receipts scan  ~/.claude/projects/<your-project>     # what is in there; no network
+receipts audit ~/.claude/projects/<your-project>     # writes out/report.html
+receipts ask   ~/.claude/projects/<your-project> "Why did we stop using Redis?"
+```
+
+It reads Claude Code transcripts, Codex rollout files and
+[Atrui](https://github.com/koryei/Atrui) swarm runs, one file or a whole folder.
+
+## Why this needs a very large context
+
+The two halves of a finding can be hundreds of thousands of tokens apart. A rule
+is given in week one and broken in week three. Searching does not help, because
+you do not know which sentence mattered until you have read what happened later.
+And a rule may have been lifted in between, so judging it fairly means having
+seen everything.
+
+## How Savant is used
+
+1. The history is laid out as one document of numbered events. Long tool output
+   is shortened first; what you typed is shortened last.
+2. **Find:** Savant reads the whole document and proposes findings, each citing
+   two events and quoting both.
+3. **Check:** the program confirms that both events exist, that both quotes are
+   really in them and that they are in the right order. Anything else is thrown
+   out. This step does not use a model.
+4. **Cross-examine:** Savant is asked to argue against every finding that is
+   left: was the rule lifted, was the test run again, was the code replaced?
+5. The history always comes first in the request, so steps 4 and `ask` are
+   served mostly from the prompt cache.
+
+## Your history is private
+
+- Keys, tokens, webhooks, email addresses, IP addresses and home folder names
+  are removed as the history is loaded, before anything is sent.
+- `receipts scan --show sent.txt PATH` writes out exactly what would be sent.
+- Automatic redaction can miss things. Look before you send anything sensitive.
+- The history is sent to SubQ's API and nowhere else.
+
+## Measuring it
+
+`receipts demo` writes a made-up but realistic history with known faults planted
+in it, plus look-alikes that are not faults (a rule that was lifted, a test that
+was fixed before the claim). `receipts bench` then audits it three ways: the
+whole history at once, in small windows, and by keyword retrieval into one small
+window. See [`docs/BENCHMARK.md`](docs/BENCHMARK.md) for the results.
+
+## Limits
+
+- A model can be wrong. The quote check proves the words exist, not that the
+  judgement is right. Read them before acting.
+- It can miss things. See the benchmark for how often.
+- The benchmark uses synthetic histories, which are tidier than real ones.
+- This project was written with the help of AI coding tools.
+
+## Licence
+
+MIT. Not affiliated with SubQ, Anthropic or OpenAI.
