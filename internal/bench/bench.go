@@ -60,6 +60,7 @@ func Compare(ctx context.Context, m audit.Model, f *casefile.File, truth synth.T
 		row.Result.Findings = append(row.Result.Findings, r.Findings...)
 		row.Result.Rejected = append(row.Result.Rejected, r.Rejected...)
 		row.Result.Usage.Add(r.Usage)
+		row.Result.Read += r.Read
 	}
 	row.Took = time.Since(start)
 	row.Cost = row.Result.Usage.Cost()
