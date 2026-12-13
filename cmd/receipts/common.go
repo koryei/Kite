@@ -1,0 +1,86 @@
+package main
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/koryei/receipts/internal/casefile"
+	"github.com/koryei/receipts/internal/history"
+	"github.com/koryei/receipts/internal/report"
+	"github.com/koryei/receipts/internal/savant"
+)
+
+type options struct {
+	flags     *flag.FlagSet
+	maxTokens *int
+	model     *string
+	effort    *string
+}
+
+// newOptions declares the flags every command that reads a history shares.
+func newOptions(name string) options {
+	f := flag.NewFlagSet(name, flag.ExitOnError)
+	return options{
+		flags:     f,
+		maxTokens: f.Int("max-tokens", 3_000_000, "largest history to send, in estimated tokens"),
+		model:     f.String("model", "subq-savant-1.4", "SubQ model"),
+		effort:    f.String("effort", "high", "reasoning effort: low, high or max"),
+	}
+}
+
+// parse accepts flags before or after the paths.
+func (o options) parse(args []string) ([]string, error) {
+	var rest []string
+	for {
+		if err := o.flags.Parse(args); err != nil {
+			return nil, err
+		}
+		if o.flags.NArg() == 0 {
+			return rest, nil
+		}
+		rest = append(rest, o.flags.Arg(0))
+		args = o.flags.Args()[1:]
+	}
+}
+
+func (o options) load(paths []string) (*casefile.File, error) {
+	if len(paths) == 0 {
+		return nil, errors.New("give at least one history path")
+	}
+	sessions, err := history.Load(paths...)
+	if err != nil {
+		return nil, err
+	}
+	return casefile.Build(sessions, *o.maxTokens), nil
+}
+
+func (o options) client() (*savant.Client, error) {
+	key := os.Getenv("SUBQ_API_KEY")
+	if key == "" {
+		return nil, errors.New("set SUBQ_API_KEY to your SubQ key")
+	}
+	base := os.Getenv("SUBQ_BASE_URL")
+	if base == "" {
+		base = "https://api.subq.ai/v1"
+	}
+	return &savant.Client{
+		BaseURL: base, Key: key, Model: *o.model, Effort: *o.effort,
+		Backoff: 10 * time.Second,
+		Notify:  func(s string) { fmt.Fprintln(os.Stderr, s) },
+	}, nil
+}
+
+// describe says what is about to be sent.
+func describe(f *casefile.File) {
+	fmt.Fprintf(os.Stderr, "%d sessions, %d events, about %s tokens", len(f.Sessions)-f.Omitted, len(f.Entries), report.Count(f.Tokens))
+	if f.Trimmed > 0 {
+		fmt.Fprintf(os.Stderr, "; %d long outputs shortened", f.Trimmed)
+	}
+	if f.Omitted > 0 {
+		fmt.Fprintf(os.Stderr, "; %d oldest sessions left out", f.Omitted)
+	}
+	fmt.Fprintln(os.Stderr)
+}
