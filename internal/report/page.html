@@ -65,11 +65,11 @@
 
   {{range .Cards}}
   <article id="f{{.N}}">
-    <div class="kind">{{.Name}} <span>· {{.Severity}} · {{.Apart}} tokens apart</span></div>
+    <div class="kind">{{.Label.Name}} <span>· {{.Severity}} · {{.Apart}} tokens apart</span></div>
     <h2>{{.Title}}</h2>
     <div class="pair">
-      <figure><figcaption><span>{{.label.Setup}}</span><span>{{.Finding.Setup.ID}}</span></figcaption><pre>{{.Finding.Setup.Quote}}</pre></figure>
-      <figure class="proof"><figcaption><span>{{.label.Proof}}</span><span>{{.Finding.Proof.ID}}</span></figcaption><pre>{{.Finding.Proof.Quote}}</pre></figure>
+      <figure><figcaption><span>{{.Label.Setup}}</span><span>{{.Finding.Setup.ID}}</span></figcaption><pre>{{.Finding.Setup.Quote}}</pre></figure>
+      <figure class="proof"><figcaption><span>{{.Label.Proof}}</span><span>{{.Finding.Proof.ID}}</span></figcaption><pre>{{.Finding.Proof.Quote}}</pre></figure>
     </div>
     <p>{{.Why}}</p>
   </article>
