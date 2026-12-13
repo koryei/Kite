@@ -26,7 +26,8 @@ func study(ctx context.Context, args []string) error {
 	seeds := o.flags.String("seeds", "101,102,103", "one history per seed at each size")
 	goal := o.flags.String("seed-range", "", "instead of -seeds, every seed in a range such as 101-112")
 	methods := o.flags.String("strategies", "whole,retrieval", "methods to compare")
-	extra := o.flags.String("bulk-seeds", "", "a further range of seeds, such as 201-600, run with the whole history at large sizes only")
+	extra := o.flags.String("bulk-seeds", "", "a further range of seeds, such as 201-600, run with the whole history only")
+	bulkSizes := o.flags.String("bulk-sizes", "700000,1400000", "history sizes for -bulk-seeds, in tokens")
 	window := o.flags.Int("window", 128_000, "context of the short model being imitated")
 	if _, err := o.parse(args); err != nil {
 		return err
@@ -42,7 +43,7 @@ func study(ctx context.Context, args []string) error {
 	if *goal != "" {
 		list = seedRange(*goal)
 	}
-	plan := plan(*out, split(*sizes), list, strings.Split(*methods, ","), seedRange(*extra))
+	plan := plan(*out, split(*sizes), list, strings.Split(*methods, ","), split(*bulkSizes), seedRange(*extra))
 	// Say how much is planned, counting what earlier runs already measured.
 	if err := os.WriteFile(filepath.Join(*out, "planned"), []byte(strconv.Itoa(plan.total)), 0o600); err != nil {
 		return err
@@ -62,7 +63,7 @@ func study(ctx context.Context, args []string) error {
 	// large audits fill most of the room and a few small ones run beside them.
 	var lanes sync.WaitGroup
 	lanes.Add(2)
-	go func() { defer lanes.Done(); runLane(plan.bulk, 12, run) }()
+	go func() { defer lanes.Done(); runLane(plan.bulk, 16, run) }()
 	go func() { defer lanes.Done(); runLane(plan.side, 2, run) }()
 	lanes.Wait()
 	return errors.Join(failures...)
