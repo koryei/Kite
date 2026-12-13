@@ -124,7 +124,8 @@ func Rules(findings []audit.Finding) string {
 	b.WriteString("## Rules learned from past sessions\n\n")
 	seen := map[string]bool{}
 	for _, f := range findings {
-		rule := strings.Join(strings.Fields(f.Rule), " ")
+		// One line each, and nothing that could close the marked block early.
+		rule := strings.ReplaceAll(strings.Join(strings.Fields(f.Rule), " "), "<!--", "")
 		if rule == "" || seen[rule] {
 			continue
 		}
