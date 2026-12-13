@@ -1,0 +1,6 @@
+.env
+.env.*
+/flight-recorder
+/runs/
+*.log
+.DS_Store
