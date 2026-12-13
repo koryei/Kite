@@ -97,20 +97,20 @@ seen everything.
 
 `kite demo` writes a made-up but realistic history with known faults planted
 in it, plus look-alikes that are not faults (a rule that was lifted, a test that
-was fixed before the claim). `kite bench` then audits it in different ways.
-On three histories of about 1.5 million tokens, with 48 planted faults in all:
+was fixed before the claim). `kite bench` then audits it in different ways. Here every method was run on
+the same 11 histories of 0.8 to 2.8 million tokens, with 176 planted faults:
 
 | What the model sees | Faults found | Reports that were right |
 |---|---|---|
-| The whole history | **48 of 48** | **100%** |
-| Small parts in turn, keeping notes | 32 of 48 | 55% |
-| A keyword search's selection | 28 of 48 | 85% |
-| Small parts, each on its own | 11 of 48 | 24% |
+| The whole history | **93%** (164 of 176) | **97%** |
+| Small parts in turn, keeping notes | 74% (131 of 176) | 60% |
+| A keyword search's selection | 52% (91 of 176) | 78% |
+| Small parts, each on its own | 23% (40 of 176) | 25% |
 
-**Expect less than a perfect score.** In ten further runs on other made-up
-histories, reading everything found 129 of 160 faults (81%), and one run found
-only 6 of 16. These are tidier than real histories too. The method, every number
-and the limits are in [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
+**It does miss things.** Over 92 runs of reading everything, on 34 histories, it
+found 92% of faults. A typical run found 15 of 16, and the worst found 6. These
+histories are also tidier than real ones. The method, the numbers and the limits
+are in [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
 
 ## Limits
 

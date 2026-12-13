@@ -41,13 +41,13 @@
   <div class="scroll"><table>
     <thead><tr><th>What the model sees</th><th>Planted faults found</th><th>Reports that were right</th></tr></thead>
     <tbody>
-      <tr class="ours"><td>The whole history</td><td>48 of 48</td><td>100%</td></tr>
-      <tr><td>Small parts in turn, keeping notes</td><td>32 of 48</td><td>55%</td></tr>
-      <tr><td>A keyword search's selection</td><td>28 of 48</td><td>85%</td></tr>
-      <tr><td>Small parts, each on its own</td><td>11 of 48</td><td>24%</td></tr>
+      <tr class="ours"><td>The whole history</td><td>93%</td><td>97%</td></tr>
+      <tr><td>Small parts in turn, keeping notes</td><td>74%</td><td>60%</td></tr>
+      <tr><td>A keyword search's selection</td><td>52%</td><td>78%</td></tr>
+      <tr><td>Small parts, each on its own</td><td>23%</td><td>25%</td></tr>
     </tbody>
   </table></div>
-  <p>Three made-up histories of about 1.5 million tokens each, with faults planted in them, not used while writing the prompts. That perfect score is not typical: in ten further runs on other made-up histories, reading everything found 129 of 160 (81%), and one run found only 6 of 16. Real histories are messier still. <a href="https://github.com/koryei/kite/blob/main/docs/BENCHMARK.md">How this was measured</a>.</p>
+  <p>Every method on the same 11 made-up histories of 0.8 to 2.8 million tokens, with 176 faults planted in them. It does miss things: over 92 runs of reading everything, a typical run found 15 of 16 and the worst found 6. Real histories are messier still. <a href="https://github.com/koryei/kite/blob/main/docs/BENCHMARK.md">How this was measured</a>.</p>
 
   <h2>Try it</h2>
   <pre>go install github.com/koryei/kite/cmd/kite@latest
