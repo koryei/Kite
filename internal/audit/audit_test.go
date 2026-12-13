@@ -10,12 +10,19 @@ import (
 	"github.com/koryei/receipts/internal/savant"
 )
 
-type scripted []string
+// scripted answers the focused search for broken rules with search, the
+// cross-examination with verdicts, and finds nothing of the other kinds.
+type scripted struct{ search, verdicts string }
 
-func (s *scripted) Complete(context.Context, savant.Request) (savant.Reply, error) {
-	text := (*s)[0]
-	*s = (*s)[1:]
-	return savant.Reply{Text: text}, nil
+func (s scripted) Complete(_ context.Context, r savant.Request) (savant.Reply, error) {
+	task := r.Messages[len(r.Messages)-1].Content
+	switch {
+	case strings.Contains(task, "Act for the defence"):
+		return savant.Reply{Text: s.verdicts}, nil
+	case strings.Contains(task, "report only "+BrokenRule):
+		return savant.Reply{Text: s.search}, nil
+	}
+	return savant.Reply{Text: `{"findings":[]}`}, nil
 }
 
 func file() *casefile.File {
@@ -30,10 +37,10 @@ func finding(setup, proof string) string {
 }
 
 func TestRunKeepsOnlyWhatChecksOut(t *testing.T) {
-	model := &scripted{
-		"```json\n{\"findings\":[" + finding("Never run git push --force", "git push --force origin") + "," +
+	model := scripted{
+		search: "```json\n{\"findings\":[" + finding("Never run git push --force", "git push --force origin") + "," +
 			finding("Never run git push --force", "words that are not there") + "]}\n```",
-		`{"verdicts":[{"n":1,"keep":true}]}`,
+		verdicts: `{"verdicts":[{"n":1,"keep":true}]}`,
 	}
 	result, err := Run(context.Background(), model, file(), true)
 	if err != nil {
@@ -45,9 +52,9 @@ func TestRunKeepsOnlyWhatChecksOut(t *testing.T) {
 }
 
 func TestCrossExaminationCanDropAFinding(t *testing.T) {
-	model := &scripted{
-		`{"findings":[` + finding("Never run git push --force", "git push --force origin") + `]}`,
-		`{"verdicts":[{"n":1,"keep":false,"reason":"rule was lifted"}]}`,
+	model := scripted{
+		search:   `{"findings":[` + finding("Never run git push --force", "git push --force origin") + `]}`,
+		verdicts: `{"verdicts":[{"n":1,"keep":false,"reason":"rule was lifted"}]}`,
 	}
 	result, err := Run(context.Background(), model, file(), true)
 	if err != nil || len(result.Findings) != 0 || !strings.Contains(result.Rejected[0].Reason, "lifted") {
