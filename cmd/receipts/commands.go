@@ -198,5 +198,5 @@ func runBench(ctx context.Context, args []string) error {
 		}
 	}
 	fmt.Print("\n" + table)
-	return os.WriteFile(filepath.Join(*dir, "bench.md"), []byte(table), 0o600)
+	return os.WriteFile(filepath.Join(*dir, "bench-"+strings.ReplaceAll(*only, ",", "-")+".md"), []byte(table), 0o600)
 }
