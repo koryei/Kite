@@ -9,6 +9,7 @@ import (
 	"html/template"
 	"io"
 	"math"
+	"slices"
 	"strings"
 
 	"github.com/koryei/receipts/internal/audit"
@@ -85,7 +86,11 @@ func build(f *casefile.File, r audit.Result) view {
 	for _, finding := range r.Findings {
 		furthest = max(furthest, finding.Distance)
 	}
-	for i, finding := range r.Findings {
+	// The furthest-apart findings come first: they are the hardest to have
+	// noticed by hand.
+	ordered := slices.Clone(r.Findings)
+	slices.SortStableFunc(ordered, func(a, b audit.Finding) int { return cmp.Compare(b.Distance, a.Distance) })
+	for i, finding := range ordered {
 		setup, _ := f.Find(finding.Setup.ID)
 		proof, _ := f.Find(finding.Proof.ID)
 		from, to := x(setup.Offset), x(proof.Offset)
