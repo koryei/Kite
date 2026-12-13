@@ -245,7 +245,7 @@ async function refresh() {
   $('cost').textContent = money(d.cost);
   $('cost-rows').innerHTML = rows([['new input', money(fresh*0.1/1e6)], ['cached input', money(d.cached*0.01/1e6)], ['output', money(d.output*0.5/1e6)], ['without the cache it would be', money((d.prompt*0.1 + d.output*0.5)/1e6)]]);
   $('q-done').textContent = full(done); $('q-working').textContent = full(working); $('q-todo').textContent = full(todo);
-  $('queue-rows').innerHTML = rows([['model', 'subq-savant-1.4'], ['keys in use', '1'], ['requests in flight', `${d.running} of 9`], ['methods compared', Object.keys(METHODS).filter(m => d.points.some(p => p.method === m)).length]]);
+  $('queue-rows').innerHTML = rows([['model', 'subq-savant-1.4'], ['keys in use', '1'], ['requests in flight', `${d.running} of 10`], ['methods compared', Object.keys(METHODS).filter(m => d.points.some(p => p.method === m)).length]]);
   $('ends').textContent = 'free until ' + new Date(d.deadline).toLocaleString('en-US', {weekday:'short', hour:'numeric', minute:'2-digit', timeZone:'America/New_York'}) + ' EST';
   $('clock-rows').innerHTML = rows([['until the free window closes', (left/36e5).toFixed(1) + 'h'], ['tokens · last 30 min', short(recent.reduce((s, b) => s + b.fresh + b.cached, 0))], ['projected by cutoff', short(total + rate*left/1000)], ['history sizes measured', new Set(d.points.map(p => p.size)).size]]);
 
