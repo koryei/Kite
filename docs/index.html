@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>receipts: check what your coding agent actually did</title>
+<meta name="description" content="Gives your whole coding-agent history to SubQ Savant and shows where the agent let you down, with quotes.">
+<style>
+  :root { --bg:#141311; --card:#1d1c19; --line:#33312c; --ink:#ecebe4; --dim:#9b988e; --hot:#ff6b5e; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--ink); font:18px/1.65 -apple-system, "Segoe UI", Inter, sans-serif; }
+  main { max-width:860px; margin:0 auto; padding:72px 24px 96px; }
+  h1 { font-size:clamp(36px, 7vw, 60px); line-height:1.1; letter-spacing:-0.025em; }
+  h1 span { color:var(--hot); }
+  h2 { font-size:28px; letter-spacing:-0.01em; margin:72px 0 16px; }
+  p { color:var(--dim); margin-top:16px; max-width:65ch; }
+  a { color:var(--ink); text-underline-offset:3px; }
+  .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }
+  .actions a { padding:10px 18px; border:1px solid var(--line); border-radius:8px; text-decoration:none; }
+  .actions a:first-child { background:var(--hot); border-color:var(--hot); color:#1a0b09; font-weight:600; }
+  a:focus-visible { outline:2px solid var(--hot); outline-offset:3px; }
+  video { display:block; width:100%; height:auto; margin-top:48px; border:1px solid var(--line); border-radius:12px; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; margin-top:16px; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:12px 16px 12px 0; border-bottom:1px solid var(--line); }
+  th { color:var(--dim); font-weight:500; }
+  tr.ours td { color:var(--hot); font-weight:600; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; margin-top:16px; overflow-x:auto; font:15px/1.8 ui-monospace, "SF Mono", Menlo, monospace; }
+  footer { margin-top:72px; color:var(--dim); font-size:15px; }
+</style>
+<main>
+  <h1>Your coding agent said it was done. <span>Did it?</span></h1>
+  <p><strong>receipts</strong> gives your agent's whole history to SubQ Savant at once and shows where it claimed something false, broke your rule, undid a fix or made the same mistake again. Every finding quotes both halves word for word.</p>
+  <div class="actions">
+    <a href="example/report.html">Open an example report</a>
+    <a href="https://github.com/koryei/receipts">Get the code</a>
+  </div>
+  <video controls muted playsinline preload="metadata" poster="poster.jpg" src="demo.mp4" aria-label="One minute demo, without sound"></video>
+
+  <h2>Why it reads everything</h2>
+  <p>A rule you gave in one session can be broken hundreds of thousands of tokens later. A search cannot find that, because you only know which sentence mattered once you have read what happened next.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>What the model sees</th><th>Planted faults found</th><th>Reports that were right</th></tr></thead>
+    <tbody>
+      <tr class="ours"><td>The whole history</td><td>48 of 48</td><td>100%</td></tr>
+      <tr><td>Small parts in turn, keeping notes</td><td>32 of 48</td><td>55%</td></tr>
+      <tr><td>A keyword search's selection</td><td>28 of 48</td><td>85%</td></tr>
+      <tr><td>Small parts, each on its own</td><td>11 of 48</td><td>24%</td></tr>
+    </tbody>
+  </table></div>
+  <p>Three made-up histories of about 1.5 million tokens each, with faults planted in them, not used while writing the prompts. Real histories are messier, so expect it to miss things. <a href="https://github.com/koryei/receipts/blob/main/docs/BENCHMARK.md">How this was measured</a>.</p>
+
+  <h2>Try it</h2>
+  <pre>go install github.com/koryei/receipts/cmd/receipts@latest
+export SUBQ_API_KEY=your-key
+cd your-project
+receipts audit</pre>
+  <p>Keys, tokens, email addresses and home folder names are removed before anything is sent. <code>receipts scan --show sent.txt</code> writes out exactly what would go.</p>
+
+  <footer>Apache 2.0. Written with the help of AI coding tools. Not affiliated with SubQ, Anthropic or OpenAI.</footer>
+</main>
+</html>
