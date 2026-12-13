@@ -177,16 +177,51 @@ func readOutcomes(dir string) ([]Outcome, error) {
 	return out, nil
 }
 
-// summarise adds up runs that asked for the same size and method.
+// sameSize merges requested sizes that produced histories of the same size. The
+// generator has a smallest history it can write, so small requests collide.
+func sameSize(outcomes []Outcome) map[int]int {
+	total, runs := map[int]int{}, map[int]int{}
+	for _, o := range outcomes {
+		if o.Method == "whole" && o.Read > 0 {
+			total[o.Asked] += o.Read
+			runs[o.Asked]++
+		}
+	}
+	asked := []int{}
+	for _, o := range outcomes {
+		if !slices.Contains(asked, o.Asked) {
+			asked = append(asked, o.Asked)
+		}
+	}
+	slices.Sort(asked)
+	group := map[int]int{}
+	first, measured := 0, 0
+	for _, size := range asked {
+		mean := 0
+		if runs[size] > 0 {
+			mean = total[size] / runs[size]
+		}
+		// Within a twentieth of each other counts as the same history size.
+		if mean == 0 || measured == 0 || mean-measured > measured/20 {
+			first, measured = size, mean
+		}
+		group[size] = first
+	}
+	return group
+}
+
+// summarise adds up runs of one method on histories of one size.
 func summarise(outcomes []Outcome) []Point {
 	type key struct {
 		asked  int
 		method string
 	}
+	group := sameSize(outcomes)
 	points := map[key]*Point{}
 	read := map[int][]int{} // measured sizes of whole-history runs
 	for _, o := range outcomes {
-		k := key{o.Asked, o.Method}
+		size := group[o.Asked]
+		k := key{size, o.Method}
 		p := points[k]
 		if p == nil {
 			p = &Point{Method: o.Method}
@@ -199,7 +234,7 @@ func summarise(outcomes []Outcome) []Point {
 		p.Decoys += o.Decoys
 		p.DOf += o.DecoysPlanted
 		if o.Method == "whole" && o.Read > 0 {
-			read[o.Asked] = append(read[o.Asked], o.Read)
+			read[size] = append(read[size], o.Read)
 		}
 	}
 	out := []Point{}

@@ -35,3 +35,13 @@ func TestCollectAddsUpUsageAndResults(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 }
+
+func TestSizesThatMadeTheSameHistoryAreOnePoint(t *testing.T) {
+	run := func(asked, read int) Outcome {
+		return Outcome{Asked: asked, Read: read, Method: "whole", Found: 1, Planted: 2}
+	}
+	points := summarise([]Outcome{run(100_000, 521_000), run(300_000, 522_000), run(700_000, 880_000)})
+	if len(points) != 2 || points[0].Runs != 2 || points[1].Runs != 1 {
+		t.Errorf("%+v", points)
+	}
+}
