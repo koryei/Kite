@@ -43,11 +43,35 @@ questions over 1.5 million tokens are cheap because all but the first is served
 from the prompt cache. Chunks with notes also needs 56 requests per history, one
 after another, and took 20 to 33 minutes.
 
+## Further runs
+
+A larger study, started afterwards with the same prompts, is less flattering.
+These are the whole-history runs on new seeds that had finished by midday on
+December 13:
+
+| History read | Seed | Found | Reports that were right |
+|---|---|---|---|
+| 520K | 101 | 15/16 | 15/15 |
+| 880K | 101 | 16/16 | 16/16 |
+| 880K | 102 | 6/16 | 6/6 |
+| 890K | 103 | 13/16 | 13/14 |
+| 880K | 104 | 14/16 | 14/15 |
+| 910K | 105 | 11/16 | 11/11 |
+| 890K | 106 | 15/16 | 15/15 |
+| 860K | 107 | 16/16 | 16/22 |
+| 1.50M | 104 | 13/16 | 13/13 |
+| 1.54M | 105 | 10/16 | 10/11 |
+| **All ten** | | **129/160 (81%)** | **129/138 (93%)** |
+
+So the three held-out histories above, all 16/16, were at the good end. When it
+misses, it mostly stays quiet: it reports fewer things, not wrong ones. The other
+methods have too few further runs to compare yet.
+
 ## What this does not show
 
-- **A perfect score means the test is easier than real life.** Synthetic
-  histories are tidier than real ones, and planted faults are clearer than many
-  real mistakes. Expect to miss things on real histories.
+- **The test is easier than real life.** Synthetic histories are tidier than
+  real ones, and planted faults are clearer than many real mistakes. Expect to
+  miss things on real histories.
 - The faults come from a small set of templates, written by the same people who
   wrote the program.
 - A better retrieval system than keyword search would likely do better.

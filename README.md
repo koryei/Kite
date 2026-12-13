@@ -107,8 +107,10 @@ On three histories of about 1.5 million tokens, with 48 planted faults in all:
 | A keyword search's selection | 28 of 48 | 85% |
 | Small parts, each on its own | 11 of 48 | 24% |
 
-These are made-up histories, which are tidier than real ones. The method and its
-limits are in [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
+**Expect less than a perfect score.** In ten further runs on other made-up
+histories, reading everything found 129 of 160 faults (81%), and one run found
+only 6 of 16. These are tidier than real histories too. The method, every number
+and the limits are in [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
 
 ## Limits
 
