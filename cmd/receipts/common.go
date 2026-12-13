@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/koryei/receipts/internal/casefile"
@@ -58,9 +59,13 @@ func (o options) load(paths []string) (*casefile.File, error) {
 }
 
 func (o options) client() (*savant.Client, error) {
-	key := os.Getenv("SUBQ_API_KEY")
+	key := strings.TrimSpace(os.Getenv("SUBQ_API_KEY"))
 	if key == "" {
 		return nil, errors.New("set SUBQ_API_KEY to your SubQ key")
+	}
+	// A key with a space or comment stuck to it can never be sent.
+	if strings.ContainsFunc(key, func(r rune) bool { return r <= ' ' || r > '~' || r == '#' || r == ',' }) {
+		return nil, errors.New("SUBQ_API_KEY must be a single key, with no spaces, commas or comments")
 	}
 	base := os.Getenv("SUBQ_BASE_URL")
 	if base == "" {
