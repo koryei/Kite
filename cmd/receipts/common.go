@@ -79,7 +79,7 @@ func (o options) client() (*savant.Client, error) {
 		Backoff: 10 * time.Second,
 		Notify:  func(s string) { fmt.Fprintln(os.Stderr, s) },
 		// Kept below the published limits of 10 requests and 5M input tokens.
-		Gate: savant.NewGate(8, 4_600_000),
+		Gate: savant.NewGate(9, 4_600_000),
 	}
 	record(client, o.flags.Name())
 	return client, nil
