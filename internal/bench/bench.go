@@ -10,6 +10,9 @@ import (
 	"github.com/koryei/receipts/internal/synth"
 )
 
+// Model is what Compare sends requests to.
+type Model = audit.Model
+
 // Row is one strategy's outcome.
 type Row struct {
 	Strategy string

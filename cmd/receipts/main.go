@@ -15,6 +15,8 @@ const usage = `receipts: your coding agent said it was done. Check the receipts.
   receipts ask   PATH... "question"   ask anything about the whole history
   receipts demo                       write a made-up history with planted faults
   receipts bench -demo DIR            score whole history vs windows vs retrieval
+  receipts study                      score methods as histories grow
+  receipts dashboard                  watch usage and results in a browser
 
 PATH is a Claude Code or Codex transcript, a folder of them (for example
 ~/.claude/projects/<project>), or an Atrui run folder.
@@ -23,11 +25,13 @@ Set SUBQ_API_KEY to your SubQ key. Run "receipts <command> -h" for flags.
 `
 
 var commands = map[string]func(context.Context, []string) error{
-	"scan":  scan,
-	"audit": runAudit,
-	"ask":   ask,
-	"demo":  demo,
-	"bench": runBench,
+	"scan":      scan,
+	"audit":     runAudit,
+	"ask":       ask,
+	"demo":      demo,
+	"bench":     runBench,
+	"study":     study,
+	"dashboard": serve,
 }
 
 func main() {
