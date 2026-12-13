@@ -27,15 +27,15 @@ type studyPlan struct {
 	total int        // audits this study covers, measured or not
 }
 
-// plan lists what is left to measure. Large histories go first within a seed,
-// and audits already on disk are skipped so a stopped study can resume.
-func plan(out string, sizes, seeds []int, methods []string, bulkSeeds []int) studyPlan {
+// plan lists what is left to measure: every method on every size for the main
+// seeds, then the whole history alone on the bulk seeds. Large histories go
+// first within a seed, and audits already on disk are skipped so a stopped study
+// can resume.
+func plan(out string, sizes, seeds []int, methods []string, bulkSizes, bulkSeeds []int) studyPlan {
 	var p studyPlan
-	sizes = slices.Clone(sizes)
-	slices.Sort(sizes)
-	slices.Reverse(sizes)
+	sizes = largestFirst(sizes)
 	planned := map[string]bool{}
-	add := func(size, seed int, method string) {
+	add := func(size, seed int, method string, bulk bool) {
 		path := filepath.Join(out, fmt.Sprintf("%d-%d-%s.json", size, seed, method))
 		if planned[path] {
 			return
@@ -45,7 +45,7 @@ func plan(out string, sizes, seeds []int, methods []string, bulkSeeds []int) stu
 			return
 		}
 		job := auditJob{path: path, size: size, seed: seed, method: method}
-		if method == "whole" && size >= largeHistory {
+		if bulk {
 			p.bulk = append(p.bulk, job)
 		} else {
 			p.side = append(p.side, job)
@@ -54,15 +54,13 @@ func plan(out string, sizes, seeds []int, methods []string, bulkSeeds []int) stu
 	for _, seed := range seeds {
 		for _, size := range sizes {
 			for _, method := range methods {
-				add(size, seed, method)
+				add(size, seed, method, method == "whole" && size >= largeHistory)
 			}
 		}
 	}
 	for _, seed := range bulkSeeds {
-		for _, size := range sizes {
-			if size >= largeHistory {
-				add(size, seed, "whole")
-			}
+		for _, size := range largestFirst(bulkSizes) {
+			add(size, seed, "whole", true)
 		}
 	}
 	// Results measured outside this plan still count towards it.
@@ -73,6 +71,13 @@ func plan(out string, sizes, seeds []int, methods []string, bulkSeeds []int) stu
 	}
 	p.total = len(planned)
 	return p
+}
+
+func largestFirst(sizes []int) []int {
+	sorted := slices.Clone(sizes)
+	slices.Sort(sorted)
+	slices.Reverse(sorted)
+	return sorted
 }
 
 // runLane works through jobs with at most width of them under way.
