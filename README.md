@@ -37,6 +37,17 @@ receipts ask   ~/.claude/projects/<your-project> "Why did we stop using Redis?"
 It reads Claude Code transcripts, Codex rollout files and
 [Atrui](https://github.com/koryei/Atrui) swarm runs, one file or a whole folder.
 
+## Watch it work
+
+```bash
+receipts dashboard          # http://127.0.0.1:28790
+receipts study              # plant the same faults in histories of five sizes
+```
+
+The dashboard shows tokens sent, requests running, cost at list price and the
+measured results as they arrive. Usage counts are kept in `out/ledger.jsonl`;
+no history text is stored there.
+
 ## Why this needs a very large context
 
 The two halves of a finding can be hundreds of thousands of tokens apart. A rule
@@ -98,6 +109,7 @@ One Go program, no dependencies.
 | `internal/audit` | The four searches, the quote check and the cross-examination |
 | `internal/report` | The report page and the rules file |
 | `internal/synth`, `internal/bench` | Planted-fault histories and scoring |
+| `internal/ledger`, `internal/dashboard` | Usage counts and the live dashboard |
 
 ## Licence
 
