@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>receipts: check what your coding agent actually did</title>
+<title>Kite: check what your coding agent actually did</title>
 <meta name="description" content="Gives your whole coding-agent history to SubQ Savant and shows where the agent let you down, with quotes.">
 <style>
   :root { --bg:#141311; --card:#1d1c19; --line:#33312c; --ink:#ecebe4; --dim:#9b988e; --hot:#ff6b5e; }
@@ -29,10 +29,10 @@
 </style>
 <main>
   <h1>Your coding agent said it was done. <span>Did it?</span></h1>
-  <p><strong>receipts</strong> gives your agent's whole history to SubQ Savant at once and shows where it claimed something false, broke your rule, undid a fix or made the same mistake again. Every finding quotes both halves word for word.</p>
+  <p><strong>Kite</strong> gives your agent's whole history to SubQ Savant at once and shows where it claimed something false, broke your rule, undid a fix or made the same mistake again. Every finding quotes both halves word for word.</p>
   <div class="actions">
     <a href="example/report.html">Open an example report</a>
-    <a href="https://github.com/koryei/receipts">Get the code</a>
+    <a href="https://github.com/koryei/kite">Get the code</a>
   </div>
   <video controls muted playsinline preload="metadata" poster="poster.jpg" src="demo.mp4" aria-label="One minute demo, without sound"></video>
 
@@ -47,14 +47,14 @@
       <tr><td>Small parts, each on its own</td><td>11 of 48</td><td>24%</td></tr>
     </tbody>
   </table></div>
-  <p>Three made-up histories of about 1.5 million tokens each, with faults planted in them, not used while writing the prompts. That perfect score is not typical: in ten further runs on other made-up histories, reading everything found 129 of 160 (81%), and one run found only 6 of 16. Real histories are messier still. <a href="https://github.com/koryei/receipts/blob/main/docs/BENCHMARK.md">How this was measured</a>.</p>
+  <p>Three made-up histories of about 1.5 million tokens each, with faults planted in them, not used while writing the prompts. That perfect score is not typical: in ten further runs on other made-up histories, reading everything found 129 of 160 (81%), and one run found only 6 of 16. Real histories are messier still. <a href="https://github.com/koryei/kite/blob/main/docs/BENCHMARK.md">How this was measured</a>.</p>
 
   <h2>Try it</h2>
-  <pre>go install github.com/koryei/receipts/cmd/receipts@latest
+  <pre>go install github.com/koryei/kite/cmd/kite@latest
 export SUBQ_API_KEY=your-key
 cd your-project
-receipts audit</pre>
-  <p>Keys, tokens, email addresses and home folder names are removed before anything is sent. <code>receipts scan --show sent.txt</code> writes out exactly what would go.</p>
+kite audit</pre>
+  <p>Keys, tokens, email addresses and home folder names are removed before anything is sent. <code>kite scan --show sent.txt</code> writes out exactly what would go.</p>
 
   <footer>Apache 2.0. Written with the help of AI coding tools. Not affiliated with SubQ, Anthropic or OpenAI.</footer>
 </main>

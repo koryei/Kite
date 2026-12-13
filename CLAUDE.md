@@ -1,4 +1,4 @@
-# receipts
+# Kite
 
 Audits coding-agent histories with SubQ Savant. See `PLAN.md` for the design and
 status, `README.md` for use.

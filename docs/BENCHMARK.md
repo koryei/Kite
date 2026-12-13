@@ -5,7 +5,7 @@ usual ways of coping with a small context?
 
 ## Method
 
-`receipts demo` writes a made-up coding history: 60 sessions, about 1.5 million
+`kite demo` writes a made-up coding history: 60 sessions, about 1.5 million
 tokens, with 16 planted faults (4 of each kind) and 8 look-alikes that are not
 faults, such as a rule that was lifted before it was "broken". The two halves of
 a planted fault are at least a third of the history apart.
@@ -80,8 +80,8 @@ methods have too few further runs to compare yet.
 ## Run it yourself
 
 ```bash
-receipts demo -out out/seed51 -seed 51
-receipts bench -demo out/seed51
+kite demo -out out/seed51 -seed 51
+kite bench -demo out/seed51
 ```
 
 The histories are identical every time for a given seed. Model answers are not.

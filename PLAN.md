@@ -1,4 +1,4 @@
-# Plan: receipts
+# Plan: Kite
 
 **Your coding agent said it was done. Check the receipts.**
 
