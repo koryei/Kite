@@ -24,6 +24,7 @@ type File struct {
 	Tokens   int
 	Trimmed  int // events whose text was shortened to fit
 	Omitted  int // oldest sessions left out because even trimmed text did not fit
+	Cut      int // oldest events left out of the only session that remains
 	index    map[string]int
 }
 
@@ -56,7 +57,15 @@ func Build(sessions []history.Session, maxTokens int) *File {
 			return f
 		}
 	}
-	return build(sessions[len(sessions)-1:], smallest)
+	// One session alone is too big: keep its newest events.
+	f := build(sessions[len(sessions)-1:], smallest)
+	cut := 0
+	for cut < len(f.Entries)-1 && f.Tokens-f.Entries[cut].Offset > maxTokens {
+		cut++
+	}
+	newest := f.Subset(func(i int) bool { return i >= cut })
+	newest.Omitted, newest.Cut = len(sessions)-1, cut
+	return newest
 }
 
 func build(sessions []history.Session, l limits) *File {

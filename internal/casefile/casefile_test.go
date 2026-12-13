@@ -51,3 +51,17 @@ func TestWindowsCoverEverything(t *testing.T) {
 		t.Errorf("windows hold %d of %d entries", total, len(f.Entries))
 	}
 }
+
+func TestBuildCutsOneHugeSession(t *testing.T) {
+	s := history.Session{Source: "atrui", Name: "log"}
+	for range 500 {
+		s.Add(history.Result, "", strings.Repeat("y", 90), false)
+	}
+	f := Build(history.Number([]history.Session{s}), 2000)
+	if f.Tokens > 2100 || f.Cut == 0 {
+		t.Fatalf("tokens %d, cut %d", f.Tokens, f.Cut)
+	}
+	if _, ok := f.Find("S1.500"); !ok {
+		t.Error("the newest event must be kept")
+	}
+}
