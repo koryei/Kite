@@ -78,8 +78,8 @@ func (o options) client() (*savant.Client, error) {
 		BaseURL: base, Key: key, Model: *o.model, Effort: *o.effort,
 		Backoff: 10 * time.Second,
 		Notify:  func(s string) { fmt.Fprintln(os.Stderr, s) },
-		// Kept below the published limits of 10 requests and 5M input tokens.
-		Gate: savant.NewGate(9, 4_600_000),
+		// The published limits are 10 requests and 5M input tokens at once.
+		Gate: savant.NewGate(10, 4_950_000),
 	}
 	record(client, o.flags.Name())
 	return client, nil
