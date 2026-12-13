@@ -22,7 +22,7 @@ import (
 func study(ctx context.Context, args []string) error {
 	o := newOptions("study")
 	out := o.flags.String("out", "out/study", "folder for results")
-	sizes := o.flags.String("sizes", "500000,900000,1400000,2300000", "history sizes to try, in tokens; the smallest possible is about 500000")
+	sizes := o.flags.String("sizes", "500000,700000,1400000,2300000", "history sizes to try, in tokens; the smallest possible is about 500000")
 	seeds := o.flags.String("seeds", "101,102,103", "one history per seed at each size")
 	goal := o.flags.String("seed-range", "", "instead of -seeds, every seed in a range such as 101-112")
 	methods := o.flags.String("strategies", "whole,retrieval", "methods to compare")
@@ -94,6 +94,14 @@ func measure(ctx context.Context, m bench.Model, path string, size int, seed uin
 		return err
 	}
 	fmt.Printf("%-9s %6s seed %d: %d/%d found, %d reported, %s\n", method, report1(size), seed, outcome.Found, outcome.Planted, outcome.Reported, row.Took.Round(1e9))
+	// Keep what was found and what was thrown out, so a low score can be explained.
+	detail := filepath.Join(filepath.Dir(path), "detail")
+	if err := os.MkdirAll(detail, 0o700); err != nil {
+		return err
+	}
+	if err := writeJSON(filepath.Join(detail, filepath.Base(path)), row.Result); err != nil {
+		return err
+	}
 	return os.WriteFile(path, data, 0o600)
 }
 
