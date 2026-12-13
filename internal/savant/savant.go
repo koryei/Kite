@@ -4,6 +4,7 @@ package savant
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -64,9 +65,14 @@ type Client struct {
 	Notify  func(string)
 	HTTP    *http.Client
 	Backoff time.Duration // first wait before a retry
+	Stall   time.Duration // longest silence before a request is given up
 }
 
 const attempts = 6
+
+// defaultStall is generous: a very large request can be quiet for minutes while
+// the model reads it.
+const defaultStall = 10 * time.Minute
 
 // retryable marks a failure worth trying again, and how long to wait first.
 type retryable struct {
@@ -83,7 +89,11 @@ func (c *Client) Complete(ctx context.Context, req Request) (Reply, error) {
 		wait = 5 * time.Second
 	}
 	for attempt := 1; ; attempt++ {
+		start := time.Now()
 		reply, err := c.once(ctx, req)
+		if err == nil && c.Notify != nil {
+			c.Notify(fmt.Sprintf("answered after %s (%d input tokens, %d cached)", time.Since(start).Round(time.Second), reply.Usage.Prompt, reply.Usage.Details.Cached))
+		}
 		var again retryable
 		if err == nil || !errors.As(err, &again) || attempt == attempts {
 			return reply, err
@@ -118,7 +128,21 @@ func (c *Client) once(ctx context.Context, req Request) (Reply, error) {
 	if err != nil {
 		return Reply{}, err
 	}
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(c.BaseURL, "/")+"/chat/completions", bytes.NewReader(body))
+	// A dead connection can stay open for ever, so silence ends the request.
+	stall := cmp.Or(c.Stall, defaultStall)
+	requestCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	timer := time.AfterFunc(stall, cancel)
+	defer timer.Stop()
+	alive := func() { timer.Reset(stall) }
+	// gaveUp turns our own cancellation into a failure worth retrying.
+	gaveUp := func(err error) error {
+		if requestCtx.Err() != nil && ctx.Err() == nil {
+			return retryable{err: fmt.Errorf("savant: nothing received for %s", stall)}
+		}
+		return err
+	}
+	httpReq, err := http.NewRequestWithContext(requestCtx, http.MethodPost, strings.TrimRight(c.BaseURL, "/")+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
 		return Reply{}, err
 	}
@@ -130,13 +154,17 @@ func (c *Client) once(ctx context.Context, req Request) (Reply, error) {
 	}
 	resp, err := client.Do(httpReq)
 	if err != nil {
-		return Reply{}, retryable{err: err}
+		return Reply{}, gaveUp(retryable{err: err})
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		return Reply{}, statusError(resp)
 	}
-	return readStream(resp.Body)
+	reply, err := readStream(resp.Body, alive)
+	if err != nil {
+		return Reply{}, gaveUp(err)
+	}
+	return reply, nil
 }
 
 // statusError describes a refusal, marking busy and server errors as retryable.
@@ -152,12 +180,13 @@ func statusError(resp *http.Response) error {
 
 // readStream joins the streamed pieces. A stream that stops before its end
 // marker is a failure, never a short answer.
-func readStream(r io.Reader) (Reply, error) {
+func readStream(r io.Reader, alive func()) (Reply, error) {
 	var reply Reply
 	var text strings.Builder
 	scanner := bufio.NewScanner(r)
 	scanner.Buffer(make([]byte, 0, 1<<16), 16<<20)
 	for scanner.Scan() {
+		alive()
 		data, ok := strings.CutPrefix(scanner.Text(), "data:")
 		if !ok {
 			continue

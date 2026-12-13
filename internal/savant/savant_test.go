@@ -33,3 +33,23 @@ func TestCompleteRetriesAndReadsTheStream(t *testing.T) {
 		t.Errorf("cost = %v", reply.Usage.Cost())
 	}
 }
+
+func TestCompleteGivesUpOnASilentConnection(t *testing.T) {
+	calls := 0
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if calls == 1 {
+			w.(http.Flusher).Flush()
+			<-release // say nothing
+			return
+		}
+		io.WriteString(w, "data: [DONE]\n\n")
+	}))
+	defer server.Close()
+	defer close(release)
+	c := &Client{BaseURL: server.URL, Key: "test", Model: "m", Backoff: time.Millisecond, Stall: 100 * time.Millisecond}
+	if _, err := c.Complete(context.Background(), Request{}); err != nil || calls != 2 {
+		t.Fatalf("calls %d, err %v", calls, err)
+	}
+}
