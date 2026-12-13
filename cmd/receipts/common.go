@@ -87,5 +87,8 @@ func describe(f *casefile.File) {
 	if f.Omitted > 0 {
 		fmt.Fprintf(os.Stderr, "; %d oldest sessions left out", f.Omitted)
 	}
+	if f.Cut > 0 {
+		fmt.Fprintf(os.Stderr, "; %d oldest events of the last session left out", f.Cut)
+	}
 	fmt.Fprintln(os.Stderr)
 }
