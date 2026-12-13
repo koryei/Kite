@@ -150,7 +150,7 @@ func demo(_ context.Context, args []string) error {
 	o := newOptions("demo")
 	out := o.flags.String("out", "out/demo", "folder to write")
 	sessions := o.flags.Int("sessions", 60, "number of sessions")
-	tokens := o.flags.Int("tokens", 1_500_000, "rough size of the history")
+	tokens := o.flags.Int("tokens", 1_500_000, "rough size of the history; at least about 500000")
 	perType := o.flags.Int("faults", 4, "faults of each of the four kinds")
 	decoys := o.flags.Int("decoys", 2, "look-alikes of each kind that are not faults")
 	seed := o.flags.Uint64("seed", 1, "random seed")

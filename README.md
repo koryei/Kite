@@ -54,7 +54,7 @@ from a model reading your history.
 
 ```bash
 receipts dashboard          # http://127.0.0.1:28790
-receipts study              # plant the same faults in histories of five sizes
+receipts study              # plant the same faults in histories of several sizes
 ```
 
 The dashboard shows tokens sent, requests running, cost at list price and the
