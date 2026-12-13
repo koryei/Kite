@@ -7,6 +7,8 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/koryei/receipts/internal/ledger"
@@ -72,6 +74,11 @@ type Snapshot struct {
 	Timeline []Bucket  `json:"timeline"`
 	Jobs     []Job     `json:"jobs"`
 	Points   []Point   `json:"points"`
+	Failed   int       `json:"failed"`
+	Planned  int       `json:"planned"` // audits the study means to measure
+	Goal     int       `json:"goal"`    // tokens aimed for, if any
+	Credit   string    `json:"credit"`
+	Older    bool      `json:"older"` // whether another dashboard sits behind this one
 }
 
 const (
@@ -88,6 +95,10 @@ func Collect(ledgerFile, studyDir string, now, deadline time.Time) (Snapshot, er
 		return s, err
 	}
 	s.addUsage(entries)
+	// The study writes how many audits it means to run.
+	if planned, err := os.ReadFile(filepath.Join(studyDir, "planned")); err == nil {
+		s.Planned, _ = strconv.Atoi(strings.TrimSpace(string(planned)))
+	}
 	outcomes, err := readOutcomes(studyDir)
 	s.Points = summarise(outcomes)
 	return s, err
@@ -111,6 +122,7 @@ func (s *Snapshot) addUsage(entries []ledger.Entry) {
 		delete(open, e.ID)
 		if e.Status == "error" {
 			job.Failed++
+			s.Failed++
 			continue
 		}
 		job.Requests++
