@@ -4,8 +4,8 @@
 
 Coding agents work for hours across many sessions. Nobody reads all of it.
 `receipts` does: it gives your whole agent history to
-[SubQ Savant](https://subq.ai) in **one request** and shows where the agent let
-you down, with a word-for-word quote for each half of the story.
+[SubQ Savant](https://subq.ai) **all at once** and shows where the agent let you
+down, with a word-for-word quote for each half of the story.
 
 | It finds | Example |
 |---|---|
