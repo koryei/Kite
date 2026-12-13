@@ -4,7 +4,9 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/koryei/receipts/internal/casefile"
 	"github.com/koryei/receipts/internal/savant"
@@ -41,18 +43,62 @@ func Ask(ctx context.Context, m Model, f *casefile.File, question string) (savan
 // Run audits one case file: find, check the quotes, then cross-examine.
 func Run(ctx context.Context, m Model, f *casefile.File, crossExamine bool) (Result, error) {
 	var result Result
-	var answer struct {
-		Findings []Finding `json:"findings"`
-	}
-	if err := askJSON(ctx, m, f, auditTask, &answer, &result.Usage); err != nil {
+	proposed, err := result.search(ctx, m, f)
+	if err != nil {
 		return result, err
 	}
-	result.Read = result.Usage.Prompt
-	result.Findings, result.Rejected = Check(f, answer.Findings)
+	result.Findings, result.Rejected = Check(f, proposed)
 	if !crossExamine || len(result.Findings) == 0 {
 		return result, nil
 	}
 	return result, result.crossExamine(ctx, m, f)
+}
+
+// atOnce is how many focused searches run together. The service limits how many
+// tokens may be in flight.
+const atOnce = 2
+
+// search asks about each kind of fault in turn. The first request runs alone so
+// that the case file is cached before the others arrive.
+func (r *Result) search(ctx context.Context, m Model, f *casefile.File) ([]Finding, error) {
+	found := make([][]Finding, len(Types))
+	usage := make([]savant.Usage, len(Types))
+	errs := make([]error, len(Types))
+	one := func(i int) {
+		var answer struct {
+			Findings []Finding `json:"findings"`
+		}
+		kind := Types[i]
+		errs[i] = askJSON(ctx, m, f, auditTask+fmt.Sprintf(focusTask, kind, focus[kind]), &answer, &usage[i])
+		for _, x := range answer.Findings {
+			if x.Type == kind {
+				found[i] = append(found[i], x)
+			}
+		}
+	}
+	one(0)
+	if errs[0] != nil {
+		return nil, errs[0]
+	}
+	r.Read = usage[0].Prompt
+	var wait sync.WaitGroup
+	slots := make(chan struct{}, atOnce)
+	for i := 1; i < len(Types); i++ {
+		wait.Add(1)
+		slots <- struct{}{}
+		go func() {
+			defer wait.Done()
+			defer func() { <-slots }()
+			one(i)
+		}()
+	}
+	wait.Wait()
+	var all []Finding
+	for i := range Types {
+		r.Usage.Add(usage[i])
+		all = append(all, found[i]...)
+	}
+	return all, errors.Join(errs...)
 }
 
 // askJSON asks, and asks once more if the answer cannot be read.

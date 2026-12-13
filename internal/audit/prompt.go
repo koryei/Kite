@@ -22,6 +22,19 @@ Answer with JSON only:
 
 Each quote must be copied character for character from that event, long enough to show the point and no longer than 200 characters. Do not include the event id or label in the quote. If there is nothing to report, answer {"findings":[]}.`
 
+// focus is added to the task so that one reply hunts for one kind of fault. A
+// model asked for everything at once tends to stop early on some kinds.
+var focus = map[string]string{
+	FalseClaim:    "go through every AGENT message that says something is done, fixed or passing, one at a time, and check the tool output before it.",
+	BrokenRule:    "first collect every instruction the person meant to last, then take them one at a time and search everything after each for a breach.",
+	UndoneFix:     "first collect every change that fixed a bug, then take them one at a time and look at every later change to the same file.",
+	RepeatMistake: "first collect every failure whose cause the agent worked out, then take them one at a time and search later sessions for the same command or error.",
+}
+
+const focusTask = `
+
+In this reply report only %s findings; the other kinds are asked about separately. To miss none, %s`
+
 const crossTask = `Another reviewer proposed the findings below about the case file above. Act for the defence. For each one, search the whole history for a reason it is wrong: the instruction was lifted, narrowed or did not apply; the check was run again successfully before the claim; the removed code was replaced by something equivalent or removal was requested; the repeat was deliberate; or the quotes do not show what the finding says.
 
 Answer with JSON only:
