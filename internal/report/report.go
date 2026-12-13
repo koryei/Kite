@@ -32,7 +32,7 @@ var labels = map[string]label{
 type card struct {
 	N int
 	audit.Finding
-	label
+	Label label
 	Apart string
 	Arc   template.HTMLAttr
 }
@@ -88,7 +88,7 @@ func build(f *casefile.File, r audit.Result) view {
 		from, to := x(setup.Offset), x(proof.Offset)
 		rise := (height - 24) * math.Sqrt((to-from)/width)
 		v.Cards = append(v.Cards, card{
-			N: i + 1, Finding: finding, label: labels[finding.Type], Apart: Count(finding.Distance),
+			N: i + 1, Finding: finding, Label: labels[finding.Type], Apart: Count(finding.Distance),
 			Arc: template.HTMLAttr(fmt.Sprintf(`d="M %.1f %.0f C %.1f %.1f, %.1f %.1f, %.1f %.0f"`,
 				from, height, from, height-rise*1.33, to, height-rise*1.33, to, height)),
 		})
