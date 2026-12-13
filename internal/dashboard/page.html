@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>receipts dashboard</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#fff; --ink:#1b1a17; --soft:#6b675e; --line:#dcd7cc;
+          --whole:#257de0; --retrieval:#f47230; --windows:#00b894; --notes:#f2a600; --bad:#dc3c3d; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111110; --card:#191919; --ink:#ece9e1; --soft:#9a958a; --line:#33312c;
+            --whole:#338ced; --retrieval:#e76624; --windows:#00a888; --notes:#d28e05; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:28px 20px 60px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+  h1 { font-size:24px; margin:0; letter-spacing:-.01em; }
+  h2 { font-size:15px; margin:0 0 4px; }
+  .soft { color:var(--soft); font-size:13px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .card b { display:block; font-size:32px; line-height:1.2; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
+  section.card { margin-top:12px; }
+  svg { display:block; width:100%; height:auto; overflow:visible; font-size:12px; }
+  svg text { fill:var(--soft); }
+  .grid { stroke:var(--line); stroke-width:1; }
+  .series { fill:none; stroke-width:2; }
+  .dot { stroke:var(--card); stroke-width:2; }
+  .legend { display:flex; gap:18px; flex-wrap:wrap; margin:8px 0; font-size:13px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:14px; }
+  th, td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { font-weight:500; color:var(--soft); }
+  th:first-child, td:first-child { text-align:left; }
+  .scroll { max-height:300px; overflow:auto; }
+  .live { color:var(--whole); }
+  .bad { color:var(--bad); }
+  #tip { position:fixed; pointer-events:none; background:var(--ink); color:var(--bg); padding:6px 9px; border-radius:6px; font-size:12px; white-space:pre; display:none; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>receipts</h1><span class="soft" id="clock">loading</span></header>
+
+  <div class="tiles">
+    <div class="card"><span class="soft">Tokens processed</span><b id="total">0</b><span class="soft" id="split"></span></div>
+    <div class="card"><span class="soft">Running now</span><b id="running">0</b><span class="soft" id="requests"></span></div>
+    <div class="card"><span class="soft">Cost at list price</span><b id="cost">$0</b><span class="soft">estimate, not a bill</span></div>
+    <div class="card"><span class="soft">Free window closes in</span><b id="left">–</b><span class="soft" id="ends"></span></div>
+  </div>
+
+  <section class="card">
+    <h2>Planted faults found, as the history grows</h2>
+    <div class="soft">Each point sums every run of one method at one size. Hover for the counts.</div>
+    <div class="legend" id="legend"></div>
+    <svg id="scale" viewBox="0 0 1040 300"></svg>
+    <div class="scroll"><table id="points"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Tokens every 10 minutes</h2>
+    <div class="legend"><span><i style="background:var(--whole)"></i>new</span><span><i style="background:var(--windows)"></i>from cache</span></div>
+    <svg id="time" viewBox="0 0 1040 180"></svg>
+  </section>
+
+  <section class="card">
+    <h2>Jobs, newest first</h2>
+    <div class="scroll"><table id="jobs"></table></div>
+  </section>
+  <div id="tip"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const METHODS = { whole: 'Whole history', notes: 'Chunks with notes', retrieval: 'Keyword search', windows: 'Separate chunks' };
+const short = n => n >= 1e9 ? (n/1e9).toFixed(2)+'B' : n >= 1e6 ? (n/1e6).toFixed(2)+'M' : n >= 1e3 ? Math.round(n/1e3)+'K' : String(n);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const percent = (a, b) => b ? Math.round(100*a/b) : 0;
+const table = (head, rows) => '<tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr>' +
+  rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('');
+
+function drawScale(points) {
+  const W = 1040, H = 300, left = 44, right = 140, top = 12, bottom = 34;
+  const max = Math.max(1e5, ...points.map(p => p.size));
+  const x = v => left + (W-left-right) * v / max, y = v => top + (H-top-bottom) * (1 - v/100);
+  let out = [0, 25, 50, 75, 100].map(v => `<line class="grid" x1="${left}" x2="${W-right}" y1="${y(v)}" y2="${y(v)}"/><text x="${left-8}" y="${y(v)+4}" text-anchor="end">${v}%</text>`).join('');
+  for (let v = 0; v <= max; v += max/5) out += `<text x="${x(v)}" y="${H-12}" text-anchor="middle">${short(Math.round(v))}</text>`;
+  out += `<text x="${(left+W-right)/2}" y="${H+4}" text-anchor="middle">tokens of history</text>`;
+  const ends = [];
+  for (const [name, label] of Object.entries(METHODS)) {
+    const mine = points.filter(p => p.method === name);
+    if (!mine.length) continue;
+    out += `<polyline class="series" stroke="var(--${name})" points="${mine.map(p => `${x(p.size)},${y(percent(p.found, p.planted))}`).join(' ')}"/>`;
+    out += mine.map(p => `<circle class="dot" r="5" fill="var(--${name})" cx="${x(p.size)}" cy="${y(percent(p.found, p.planted))}" data-tip="${label}, ${short(p.size)}\n${p.found} of ${p.planted} found in ${p.runs} run(s)"/>`).join('');
+    const last = mine[mine.length-1];
+    ends.push({ label, x: x(last.size), y: y(percent(last.found, last.planted)) });
+  }
+  // Direct labels at the line ends, nudged apart so they never overlap.
+  ends.sort((a, b) => a.y - b.y).forEach((e, i) => { if (i && e.y - ends[i-1].y < 15) e.y = ends[i-1].y + 15; });
+  out += ends.map(e => `<text x="${e.x+10}" y="${e.y+4}" style="fill:var(--ink)">${e.label}</text>`).join('');
+  $('scale').innerHTML = out;
+  $('legend').innerHTML = Object.entries(METHODS).map(([n, l]) => `<span><i style="background:var(--${n})"></i>${l}</span>`).join('');
+  $('points').innerHTML = table(['Method', 'History', 'Runs', 'Found', 'Reports that were right', 'Look-alikes reported'],
+    points.map(p => [METHODS[p.method] || esc(p.method), short(p.size), p.runs, `${p.found}/${p.planted} (${percent(p.found, p.planted)}%)`, percent(p.found, p.reported) + '%', `${p.decoys}/${p.decoys_planted}`]));
+}
+
+function drawTime(buckets) {
+  const W = 1040, H = 180, left = 52, bottom = 24, step = 600e3;
+  if (!buckets.length) { $('time').innerHTML = `<text x="${left}" y="90">Nothing sent yet.</text>`; return; }
+  const first = Date.parse(buckets[0].at), count = Math.max(12, Math.round((Date.parse(buckets[buckets.length-1].at) - first)/step) + 1);
+  const max = Math.max(1, ...buckets.map(b => b.fresh + b.cached));
+  const width = (W-left)/count, h = v => (H-bottom-8) * v / max;
+  let out = [0.5, 1].map(f => `<line class="grid" x1="${left}" x2="${W}" y1="${H-bottom-h(max*f)}" y2="${H-bottom-h(max*f)}"/><text x="${left-8}" y="${H-bottom-h(max*f)+4}" text-anchor="end">${short(Math.round(max*f))}</text>`).join('');
+  out += `<line class="grid" x1="${left}" x2="${W}" y1="${H-bottom}" y2="${H-bottom}"/>`;
+  for (const b of buckets) {
+    const i = Math.round((Date.parse(b.at) - first)/step), at = left + i*width;
+    const tip = `${new Date(b.at).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}\n${short(b.fresh)} new, ${short(b.cached)} from cache`;
+    const w = Math.max(2, Math.min(24, width-2));
+    out += `<g data-tip="${tip}"><rect x="${at}" y="${H-bottom-h(b.fresh)}" width="${w}" height="${h(b.fresh)}" fill="var(--whole)"/><rect x="${at}" y="${H-bottom-h(b.fresh+b.cached)}" width="${w}" height="${Math.max(0, h(b.cached)-2)}" fill="var(--windows)"/></g>`;
+  }
+  out += `<text x="${left}" y="${H-6}">${new Date(first).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'})}</text>`;
+  $('time').innerHTML = out;
+}
+
+async function refresh() {
+  let d;
+  try { d = await (await fetch('data.json', {cache:'no-store'})).json(); }
+  catch { $('clock').innerHTML = '<span class="bad">cannot reach the dashboard server</span>'; return; }
+  $('total').textContent = short(d.prompt + d.output);
+  $('split').textContent = `${percent(d.cached, d.prompt)}% of input from cache, ${short(d.output)} written`;
+  $('running').textContent = d.running;
+  $('running').className = d.running ? 'live' : '';
+  $('requests').textContent = `${d.requests} requests finished`;
+  $('cost').textContent = '$' + d.cost.toFixed(2);
+  const left = Math.max(0, Date.parse(d.deadline) - Date.parse(d.now));
+  $('left').textContent = left ? `${Math.floor(left/36e5)}h ${Math.floor(left%36e5/6e4)}m` : 'closed';
+  $('ends').textContent = new Date(d.deadline).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'});
+  $('clock').textContent = 'updated ' + new Date(d.now).toLocaleTimeString();
+  drawScale(d.points);
+  drawTime(d.timeline);
+  $('jobs').innerHTML = table(['Job', 'Running', 'Finished', 'Failed tries', 'Tokens', 'Last activity'],
+    d.jobs.map(j => [esc(j.name), j.running ? `<span class="live">${j.running}</span>` : '0', j.requests, j.failed || '', short(j.tokens), new Date(j.last).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})]));
+}
+
+document.addEventListener('mousemove', e => {
+  const host = e.target.closest('[data-tip]'), tip = $('tip');
+  if (!host) { tip.style.display = 'none'; return; }
+  tip.textContent = host.dataset.tip;
+  tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px';
+  tip.style.top = (e.clientY + 12) + 'px';
+});
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
