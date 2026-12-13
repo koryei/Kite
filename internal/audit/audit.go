@@ -20,6 +20,7 @@ type Result struct {
 	Findings []Finding    `json:"findings"`
 	Rejected []Rejected   `json:"rejected"`
 	Usage    savant.Usage `json:"usage"`
+	Read     int          `json:"read_tokens"` // tokens the service counted for one reading
 }
 
 // Ask puts a question to the model with the case file in front of it. The case
@@ -46,6 +47,7 @@ func Run(ctx context.Context, m Model, f *casefile.File, crossExamine bool) (Res
 	if err := askJSON(ctx, m, f, auditTask, &answer, &result.Usage); err != nil {
 		return result, err
 	}
+	result.Read = result.Usage.Prompt
 	result.Findings, result.Rejected = Check(f, answer.Findings)
 	if !crossExamine || len(result.Findings) == 0 {
 		return result, nil

@@ -3,6 +3,7 @@
 package report
 
 import (
+	"cmp"
 	_ "embed"
 	"fmt"
 	"html/template"
@@ -66,7 +67,7 @@ func build(f *casefile.File, r audit.Result) view {
 		Rejected: r.Rejected,
 		Sessions: len(f.Sessions) - f.Omitted,
 		Events:   len(f.Entries),
-		Tokens:   Count(f.Tokens),
+		Tokens:   Count(cmp.Or(r.Read, f.Tokens)),
 		Cost:     fmt.Sprintf("$%.2f", r.Usage.Cost()),
 		Rules:    Rules(r.Findings),
 		Omitted:  f.Omitted,
