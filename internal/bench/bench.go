@@ -22,12 +22,15 @@ type Row struct {
 }
 
 // Strategies lists the names Compare accepts.
-var Strategies = []string{"whole", "windows", "retrieval"}
+var Strategies = []string{"whole", "windows", "retrieval", "notes"}
 
 // Compare audits the same history in different ways. window is the context a
 // short model is assumed to have.
 func Compare(ctx context.Context, m audit.Model, f *casefile.File, truth synth.Truth, strategy string, window int) (Row, error) {
 	var views []*casefile.File
+	if strategy == "notes" {
+		return compareNotes(ctx, m, f, truth, window)
+	}
 	switch strategy {
 	case "windows":
 		views = f.Windows(window)
@@ -66,4 +69,15 @@ func Compare(ctx context.Context, m audit.Model, f *casefile.File, truth synth.T
 	row.Cost = row.Result.Usage.Cost()
 	row.Score = Grade(row.Result.Findings, truth)
 	return row, nil
+}
+
+// compareNotes reads the history in order, part by part, keeping notes.
+func compareNotes(ctx context.Context, m audit.Model, f *casefile.File, truth synth.Truth, window int) (Row, error) {
+	parts := f.Windows(window)
+	start := time.Now()
+	result, err := audit.RunWithNotes(ctx, m, f, parts)
+	row := Row{Strategy: "notes", Requests: len(parts) * len(audit.Types), Seen: f.Tokens, Result: result}
+	row.Took, row.Cost = time.Since(start), result.Usage.Cost()
+	row.Score = Grade(result.Findings, truth)
+	return row, err
 }

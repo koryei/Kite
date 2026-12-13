@@ -68,3 +68,25 @@ func TestCheckRejectsBackwardsEvidence(t *testing.T) {
 		t.Fatalf("kept %v", kept)
 	}
 }
+
+// noteTaker reports the breach once its notes mention the rule.
+type noteTaker struct{}
+
+func (noteTaker) Complete(_ context.Context, r savant.Request) (savant.Reply, error) {
+	history, task := r.Messages[1].Content, r.Messages[len(r.Messages)-1].Content
+	if !strings.Contains(task, "Look only for "+BrokenRule) {
+		return savant.Reply{Text: `{"findings":[]}`}, nil
+	}
+	if strings.Contains(history, "git push --force origin") && strings.Contains(task, "REMEMBERED") {
+		return savant.Reply{Text: `{"findings":[` + finding("Never run git push --force", "git push --force origin") + `]}`}, nil
+	}
+	return savant.Reply{Text: `{"findings":[],"notes":"REMEMBERED"}`}, nil
+}
+
+func TestRunWithNotesCarriesMemoryBetweenParts(t *testing.T) {
+	whole := file()
+	result, err := RunWithNotes(context.Background(), noteTaker{}, whole, whole.Windows(1))
+	if err != nil || len(result.Findings) != 1 {
+		t.Fatalf("%+v %v", result, err)
+	}
+}
