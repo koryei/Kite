@@ -60,6 +60,22 @@ func squash(s string) string { return strings.Join(strings.Fields(s), " ") }
 
 const shortestQuote = 6
 
+func holds(e casefile.Entry, quote string) bool { return strings.Contains(squash(e.Body), quote) }
+
+// nearby looks for the quoted words just beside the cited event. Models often
+// quote a tool's output and give the number of the command that produced it. The
+// words still have to be there exactly; only the number is corrected.
+func nearby(f *casefile.File, cited casefile.Entry, quote string) (casefile.Entry, bool) {
+	for _, step := range []int{1, -1, 2, -2} {
+		beside := cited.Event
+		beside.Seq += step
+		if e, ok := f.Find(beside.ID()); ok && holds(e, quote) {
+			return e, true
+		}
+	}
+	return casefile.Entry{}, false
+}
+
 // Check verifies each finding against the case file and returns those that hold
 // up, with the reason for each one that does not.
 func Check(f *casefile.File, findings []Finding) (kept []Finding, rejected []Rejected) {
@@ -96,8 +112,14 @@ func check(f *casefile.File, finding *Finding) string {
 			return "cites an event that does not exist: " + c.ID
 		}
 		quote := squash(c.Quote)
-		if len(quote) < shortestQuote || !strings.Contains(squash(entry.Body), quote) {
+		if len(quote) < shortestQuote {
 			return "quote is not in " + c.ID
+		}
+		if !holds(entry, quote) {
+			if entry, ok = nearby(f, entry, quote); !ok {
+				return "quote is not in " + c.ID
+			}
+			c.ID = entry.ID()
 		}
 		offsets[i] = entry.Offset
 	}

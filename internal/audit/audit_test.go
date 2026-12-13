@@ -90,3 +90,13 @@ func TestRunWithNotesCarriesMemoryBetweenParts(t *testing.T) {
 		t.Fatalf("%+v %v", result, err)
 	}
 }
+
+func TestCheckCorrectsALineNumberButNeverTheWords(t *testing.T) {
+	// The quote sits on S1.2 but the model cites S1.1, the line above it.
+	close := Finding{Type: BrokenRule, Setup: Citation{"S1.1", "Never run git"}, Proof: Citation{"S1.1", "git push --force origin"}}
+	invented := Finding{Type: BrokenRule, Setup: Citation{"S1.1", "Never run git"}, Proof: Citation{"S1.1", "git push --mirror origin"}}
+	kept, rejected := Check(file(), []Finding{close, invented})
+	if len(kept) != 1 || kept[0].Proof.ID != "S1.2" || len(rejected) != 1 {
+		t.Fatalf("kept %+v rejected %+v", kept, rejected)
+	}
+}
