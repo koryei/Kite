@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipts: {{len .Cards}} findings</title>
+<style>
+  :root { --bg:#f7f5f0; --card:#fff; --ink:#1b1a17; --soft:#6b675e; --line:#dcd7cc; --red:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141311; --card:#1d1c19; --ink:#ece9e1; --soft:#9a958a; --line:#34322d; --red:#ff6b5e; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width:1040px; margin:0 auto; padding:48px 20px 80px; }
+  h1 { font-size:44px; line-height:1.1; letter-spacing:-.02em; margin:0 0 8px; }
+  h1 em { font-style:normal; color:var(--red); }
+  .lede { color:var(--soft); margin:0 0 32px; }
+  .stats { display:flex; flex-wrap:wrap; gap:12px 40px; border-block:1px solid var(--line); padding:18px 0; margin-bottom:36px; }
+  .stats b { display:block; font-size:26px; font-variant-numeric:tabular-nums; }
+  .stats span { color:var(--soft); font-size:13px; }
+  svg { width:100%; height:auto; display:block; overflow:visible; }
+  .axis { stroke:var(--ink); stroke-width:1.5; }
+  .tick { stroke:var(--soft); stroke-width:1; }
+  .arc { fill:none; stroke:var(--red); stroke-width:2; opacity:.5; transition:opacity .15s, stroke-width .15s; }
+  a:hover .arc, a:focus .arc { opacity:1; stroke-width:5; }
+  .ends { display:flex; justify-content:space-between; color:var(--soft); font-size:13px; margin:10px 0 40px; }
+  article { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:22px 24px; margin-bottom:16px; scroll-margin-top:20px; }
+  article:target { border-color:var(--red); box-shadow:0 0 0 1px var(--red); }
+  .kind { color:var(--red); font-size:14px; font-weight:600; }
+  .kind span { color:var(--soft); font-weight:400; }
+  h2 { font-size:20px; margin:4px 0 14px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:720px) { .pair { grid-template-columns:1fr; } h1 { font-size:32px; } }
+  figure { margin:0; min-width:0; }
+  figcaption { font-size:13px; color:var(--soft); margin-bottom:4px; display:flex; justify-content:space-between; gap:8px; }
+  pre { margin:0; font:13px/1.5 ui-monospace, Menlo, monospace; white-space:pre-wrap; overflow-wrap:anywhere; background:var(--bg); border-left:3px solid var(--line); padding:10px 12px; }
+  figure.proof pre { border-left-color:var(--red); }
+  .rules { position:relative; }
+  button { font:inherit; font-size:14px; cursor:pointer; background:var(--ink); color:var(--bg); border:0; border-radius:6px; padding:8px 14px; margin-top:10px; }
+  details { margin-top:36px; color:var(--soft); }
+  footer { margin-top:48px; font-size:13px; color:var(--soft); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Your agent let you down <em>{{len .Cards}} times</em>.</h1>
+  <p class="lede">Every item below is quoted word for word from the history. Each quote was checked by the program.</p>
+
+  <div class="stats">
+    <div><b>{{.Sessions}}</b><span>sessions</span></div>
+    <div><b>{{.Events}}</b><span>events</span></div>
+    <div><b>{{.Tokens}}</b><span>tokens read in one request</span></div>
+    <div><b>{{.Furthest}}</b><span>tokens between the furthest two halves</span></div>
+    <div><b>{{.Cost}}</b><span>model cost at list price</span></div>
+  </div>
+
+  {{if .Cards}}
+  <svg viewBox="0 0 1000 268" role="img" aria-label="Timeline of the history. Each arc joins the two halves of one finding.">
+    {{range .Cards}}<a href="#f{{.N}}" aria-label="{{.Title}}"><path class="arc" {{.Arc}}><title>{{.Title}}</title></path></a>{{end}}
+    <line class="axis" x1="8" x2="992" y1="260" y2="260"/>
+    {{range .Ticks}}<line class="tick" x1="{{.X}}" x2="{{.X}}" y1="260" y2="267"/>{{end}}
+  </svg>
+  <div class="ends"><span>first session</span><span>each arc joins the two halves of one finding; select one to read it</span><span>latest session</span></div>
+  {{else}}
+  <p>Nothing held up. That is a result too.</p>
+  {{end}}
+
+  {{range .Cards}}
+  <article id="f{{.N}}">
+    <div class="kind">{{.Name}} <span>· {{.Severity}} · {{.Apart}} tokens apart</span></div>
+    <h2>{{.Title}}</h2>
+    <div class="pair">
+      <figure><figcaption><span>{{.label.Setup}}</span><span>{{.Finding.Setup.ID}}</span></figcaption><pre>{{.Finding.Setup.Quote}}</pre></figure>
+      <figure class="proof"><figcaption><span>{{.label.Proof}}</span><span>{{.Finding.Proof.ID}}</span></figcaption><pre>{{.Finding.Proof.Quote}}</pre></figure>
+    </div>
+    <p>{{.Why}}</p>
+  </article>
+  {{end}}
+
+  {{if .Cards}}
+  <h2>Paste this into your CLAUDE.md or AGENTS.md</h2>
+  <div class="rules"><pre id="rules">{{.Rules}}</pre><button onclick="navigator.clipboard.writeText(document.getElementById('rules').textContent).then(()=>this.textContent='Copied')">Copy rules</button></div>
+  {{end}}
+
+  {{if .Rejected}}
+  <details><summary>{{len .Rejected}} suspicions thrown out</summary>
+    <ul>{{range .Rejected}}<li>{{.Finding.Title}} <em>({{.Reason}})</em></li>{{end}}</ul>
+  </details>
+  {{end}}
+
+  <footer>{{if .Omitted}}The {{.Omitted}} oldest sessions did not fit and were not read. {{end}}Made with receipts and SubQ Savant. A model can be wrong: read the quotes before you act on them.</footer>
+</main>
+</body>
+</html>
