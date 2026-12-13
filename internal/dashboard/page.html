@@ -3,89 +3,159 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>receipts dashboard</title>
+<title>receipts — live run · Atrui</title>
 <style>
-  :root { --bg:#f7f5f0; --card:#fff; --ink:#1b1a17; --soft:#6b675e; --line:#dcd7cc;
-          --whole:#257de0; --retrieval:#f47230; --windows:#00b894; --notes:#f2a600; --bad:#dc3c3d; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#111110; --card:#191919; --ink:#ece9e1; --soft:#9a958a; --line:#33312c;
-            --whole:#338ced; --retrieval:#e76624; --windows:#00a888; --notes:#d28e05; }
-  }
+  /* The Atrui tokens: one dark green-grey canvas and one accent. The faces are
+     used when the server can supply them and fall back to system ones. */
+  @font-face { font-family:"Inter"; src:url("/assets/fonts/inter-latin.woff2") format("woff2"); font-weight:100 900; font-display:swap; }
+  @font-face { font-family:"JetBrains Mono"; src:url("/assets/fonts/jetbrains-mono-latin.woff2") format("woff2"); font-weight:100 800; font-display:swap; }
+  @font-face { font-family:"Departure Mono"; src:url("/assets/fonts/departure-mono.woff2") format("woff2"); font-display:swap; }
+  :root { --ground:#252a26; --panel:#232824; --line:#303531; --soft-line:#2a2f2b; --text:#ecefec; --muted:#a6b0a8; --dim:#8a948c;
+    --accent:#34c46f; --accent-bright:#6be39a; --accent-deep:#06a14b; --accent-dim:#12291b; --alert:#f4736f;
+    --whole:#25b866; --notes:#338ced; --retrieval:#d28e05; --windows:#d96aa8;
+    --sans:"Inter",ui-sans-serif,system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace; --pixel:"Departure Mono",var(--mono); }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, sans-serif; }
-  main { max-width:1100px; margin:0 auto; padding:28px 20px 60px; }
-  header { display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
-  h1 { font-size:24px; margin:0; letter-spacing:-.01em; }
-  h2 { font-size:15px; margin:0 0 4px; }
-  .soft { color:var(--soft); font-size:13px; }
-  .tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
-  .card b { display:block; font-size:32px; line-height:1.2; font-variant-numeric:tabular-nums; letter-spacing:-.02em; }
-  section.card { margin-top:12px; }
-  svg { display:block; width:100%; height:auto; overflow:visible; font-size:12px; }
-  svg text { fill:var(--soft); }
+  body { margin:0; background:var(--ground); color:var(--text); font:15px/1.5 var(--sans); -webkit-font-smoothing:antialiased; }
+  .top { display:flex; flex-wrap:wrap; align-items:center; gap:14px; padding:14px 20px; border-bottom:1px solid var(--soft-line); }
+  .brand { font-weight:700; font-size:17px; color:var(--text); text-decoration:none; }
+  .proj { color:var(--muted); border-left:1px solid var(--line); padding-left:14px; }
+  .pill { font:12px/1 var(--mono); border:1px solid var(--line); border-radius:8px; padding:5px 8px; color:var(--muted); }
+  .pill.on { color:var(--accent); background:var(--accent-dim); border-color:#173d26; }
+  .space { flex:1; }
+  .stamp, .top a.link { font:12px var(--mono); color:var(--dim); text-decoration:none; }
+  .top a.link { color:var(--muted); }
+  main { padding:16px 20px; display:grid; gap:12px; grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  @media (max-width:900px) { main { grid-template-columns:minmax(0, 1fr); } .wide { grid-column:auto !important; } }
+  .panel { background:var(--panel); border:1px solid var(--soft-line); border-radius:14px; padding:16px 18px; min-width:0; }
+  .wide { grid-column:1 / -1; }
+  .two { grid-column:span 2; }
+  .head { display:flex; justify-content:space-between; gap:8px; margin-bottom:6px; }
+  h2 { margin:0; font:400 12.5px var(--mono); color:var(--muted); }
+  .note { font:11px var(--mono); color:var(--dim); text-align:right; }
+  .fig { margin:4px 0 10px; font-variant-numeric:tabular-nums; }
+  .fig b { font:400 36px/1.15 var(--pixel); }
+  .fig span { font:12px var(--mono); color:var(--dim); margin-left:8px; }
+  .bar { height:6px; border-radius:3px; background:var(--line); overflow:hidden; display:flex; gap:2px; }
+  .bar i { display:block; height:100%; width:0; transition:width .4s; background:var(--accent); }
+  .meta { display:flex; justify-content:space-between; gap:8px; margin-top:12px; font:11px var(--mono); color:var(--dim); }
+  .row { display:flex; justify-content:space-between; gap:12px; padding:5px 0; border-bottom:1px solid var(--soft-line); color:var(--muted); font-size:13.5px; }
+  .row b { font:400 12.5px var(--mono); color:var(--text); font-variant-numeric:tabular-nums; }
+  .keys { display:flex; flex-wrap:wrap; gap:14px; margin:8px 0; font:11px var(--mono); color:var(--muted); }
+  .keys i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
+  .quad { display:grid; grid-template-columns:repeat(3, 1fr); margin:10px 0; }
+  .quad div { padding:0 10px; border-left:1px solid var(--soft-line); font:10px var(--mono); color:var(--dim); text-transform:uppercase; }
+  .quad div:first-child { border:0; padding-left:0; }
+  .quad b { display:block; font:400 20px var(--pixel); color:var(--text); }
+  svg { display:block; width:100%; height:auto; overflow:visible; font:11px var(--mono); }
+  svg text { fill:var(--dim); }
   .grid { stroke:var(--line); stroke-width:1; }
   .series { fill:none; stroke-width:2; }
-  .dot { stroke:var(--card); stroke-width:2; }
-  .legend { display:flex; gap:18px; flex-wrap:wrap; margin:8px 0; font-size:13px; }
-  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; }
-  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; font-size:14px; }
-  th, td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--line); }
-  th { font-weight:500; color:var(--soft); }
+  .dot { stroke:var(--panel); stroke-width:2; }
+  table { width:100%; border-collapse:collapse; font:12px var(--mono); font-variant-numeric:tabular-nums; }
+  th, td { text-align:right; padding:6px 8px; border-bottom:1px solid var(--soft-line); white-space:nowrap; }
+  th { font-weight:400; color:var(--dim); }
   th:first-child, td:first-child { text-align:left; }
-  .scroll { max-height:300px; overflow:auto; }
-  .live { color:var(--whole); }
-  .bad { color:var(--bad); }
-  #tip { position:fixed; pointer-events:none; background:var(--ink); color:var(--bg); padding:6px 9px; border-radius:6px; font-size:12px; white-space:pre; display:none; }
+  .scroll { max-height:280px; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
+  .live { color:var(--accent-bright); }
+  .bad { color:var(--alert); }
+  footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:12px 20px; border-top:1px solid var(--soft-line); font-size:12px; color:var(--dim); }
+  footer a { color:var(--muted); }
+  #tip { position:fixed; pointer-events:none; background:var(--text); color:var(--ground); padding:6px 9px; border-radius:8px; font:11px var(--mono); white-space:pre; display:none; }
 </style>
 </head>
 <body>
+<header class="top">
+  <a class="brand" href="https://atrui.tech">Atrui</a>
+  <span class="proj">receipts</span>
+  <span class="pill" id="live">● waiting</span>
+  <span class="space"></span>
+  <span class="stamp" id="stamp">updated —</span>
+  <span class="stamp" id="cutoff">cutoff —</span>
+  <a class="link" href="https://github.com/koryei/receipts" id="repo">Code</a>
+  <a class="link" href="/orchid" id="orchid" hidden>Orchid run</a>
+</header>
+
 <main>
-  <header><h1>receipts</h1><span class="soft" id="clock">loading</span></header>
+  <section class="panel">
+    <div class="head"><h2>total tokens</h2><span class="pill" id="tok-pill">·</span></div>
+    <p class="fig"><b id="total">—</b><span id="tok-of"></span></p>
+    <div class="bar"><i id="tok-bar"></i></div>
+    <div class="meta"><span id="tok-pct">—</span><span id="tok-rate">—</span><span id="tok-eta">—</span></div>
+  </section>
+  <section class="panel">
+    <div class="head"><h2>audits measured</h2><span class="pill" id="run-pill">·</span></div>
+    <p class="fig"><b id="done">—</b><span id="done-of"></span></p>
+    <div class="bar"><i id="done-bar"></i></div>
+    <div class="meta"><span id="done-pct">—</span><span id="done-working">—</span></div>
+  </section>
+  <section class="panel">
+    <div class="head"><h2>found with the whole history</h2><span class="pill" id="hit-pill">·</span></div>
+    <p class="fig"><b id="hit">—</b><span id="hit-of"></span></p>
+    <div class="bar"><i id="hit-bar"></i></div>
+    <div class="meta"><span id="hit-right">—</span><span id="hit-decoys">—</span></div>
+  </section>
 
-  <div class="tiles">
-    <div class="card"><span class="soft">Tokens processed</span><b id="total">0</b><span class="soft" id="split"></span></div>
-    <div class="card"><span class="soft">Running now</span><b id="running">0</b><span class="soft" id="requests"></span></div>
-    <div class="card"><span class="soft">Cost at list price</span><b id="cost">$0</b><span class="soft">estimate, not a bill</span></div>
-    <div class="card"><span class="soft">Free window closes in</span><b id="left">–</b><span class="soft" id="ends"></span></div>
-  </div>
-
-  <section class="card">
-    <h2>Planted faults found, as the history grows</h2>
-    <div class="soft">Each point sums every run of one method at one size. Hover for the counts.</div>
-    <div class="legend" id="legend"></div>
-    <svg id="scale" viewBox="0 0 1040 300"></svg>
+  <section class="panel wide">
+    <div class="head"><h2>planted faults found, as the history grows</h2><span class="note">every run of one method at one size, added up</span></div>
+    <div class="keys" id="legend"></div>
+    <svg id="scale" viewBox="0 0 1200 290"></svg>
     <div class="scroll"><table id="points"></table></div>
   </section>
 
-  <section class="card">
-    <h2>Tokens every 10 minutes</h2>
-    <div class="legend"><span><i style="background:var(--whole)"></i>new</span><span><i style="background:var(--windows)"></i>from cache</span></div>
-    <svg id="time" viewBox="0 0 1040 180"></svg>
+  <section class="panel">
+    <div class="head"><h2>tokens</h2><span class="note">one key</span></div>
+    <div class="bar"><i id="seg-fresh" style="background:var(--accent-bright)"></i><i id="seg-cached"></i><i id="seg-output" style="background:var(--accent-deep)"></i></div>
+    <div class="keys" id="split"></div>
+    <div id="token-rows"></div>
+  </section>
+  <section class="panel">
+    <div class="head"><h2>shadow cost</h2><span class="note">$0.10 / $0.01 / $0.50 per Mtok</span></div>
+    <p class="fig"><b id="cost">—</b><span>at listed rates · estimate</span></p>
+    <div id="cost-rows"></div>
+  </section>
+  <section class="panel">
+    <div class="head"><h2>queue</h2><span class="note">scaling test</span></div>
+    <div class="quad"><div>done<b id="q-done">—</b></div><div>working<b id="q-working">—</b></div><div>to do<b id="q-todo">—</b></div></div>
+    <div id="queue-rows"></div>
   </section>
 
-  <section class="card">
-    <h2>Jobs, newest first</h2>
+  <section class="panel two">
+    <div class="head"><h2>tokens every 10 minutes</h2><span class="note"><span style="color:var(--accent-bright)">■</span> new <span style="color:var(--accent-deep)">■</span> from cache</span></div>
+    <svg id="time" viewBox="0 0 800 210"></svg>
+  </section>
+  <section class="panel">
+    <div class="head"><h2>run clock</h2><span class="note" id="ends"></span></div>
+    <div id="clock-rows"></div>
+  </section>
+
+  <section class="panel wide">
+    <div class="head"><h2>jobs, newest first</h2><span class="note">counts only, no history text</span></div>
     <div class="scroll"><table id="jobs"></table></div>
   </section>
-  <div id="tip"></div>
 </main>
+<footer><span id="credit">receipts, a project built with SubQ Savant</span><span>shadow value at listed rates · not an invoice</span></footer>
+<div id="tip"></div>
+
 <script>
 const $ = id => document.getElementById(id);
-const METHODS = { whole: 'Whole history', notes: 'Chunks with notes', retrieval: 'Keyword search', windows: 'Separate chunks' };
-const short = n => n >= 1e9 ? (n/1e9).toFixed(2)+'B' : n >= 1e6 ? (n/1e6).toFixed(2)+'M' : n >= 1e3 ? Math.round(n/1e3)+'K' : String(n);
+const METHODS = { whole:'Whole history', notes:'Chunks with notes', retrieval:'Keyword search', windows:'Separate chunks' };
+const short = n => n >= 1e9 ? (n/1e9).toFixed(2)+'B' : n >= 1e6 ? (n/1e6).toFixed(2)+'M' : n >= 1e3 ? Math.round(n/1e3)+'K' : String(Math.round(n));
+const full = n => Math.round(n).toLocaleString('en-US');
+const money = n => '$' + n.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const percent = (a, b) => b ? Math.round(100*a/b) : 0;
-const table = (head, rows) => '<tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr>' +
-  rows.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('');
+const clock = t => new Date(t).toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit', timeZone:'America/New_York'});
+const rows = list => list.map(([k, v]) => `<div class="row"><span>${k}</span><b>${v}</b></div>`).join('');
+const table = (head, body) => '<tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr>' + body.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('');
+const fill = (id, share) => $(id).style.width = Math.min(100, share) + '%';
 
 function drawScale(points) {
-  const W = 1040, H = 300, left = 44, right = 140, top = 12, bottom = 34;
+  const W = 1200, H = 290, left = 44, right = 150, top = 10, bottom = 36;
   const max = Math.max(1e5, ...points.map(p => p.size));
   const x = v => left + (W-left-right) * v / max, y = v => top + (H-top-bottom) * (1 - v/100);
   let out = [0, 25, 50, 75, 100].map(v => `<line class="grid" x1="${left}" x2="${W-right}" y1="${y(v)}" y2="${y(v)}"/><text x="${left-8}" y="${y(v)+4}" text-anchor="end">${v}%</text>`).join('');
-  for (let v = 0; v <= max; v += max/5) out += `<text x="${x(v)}" y="${H-12}" text-anchor="middle">${short(Math.round(v))}</text>`;
-  out += `<text x="${(left+W-right)/2}" y="${H+4}" text-anchor="middle">tokens of history</text>`;
+  for (let i = 0; i <= 5; i++) out += `<text x="${x(max*i/5)}" y="${H-16}" text-anchor="middle">${short(max*i/5)}</text>`;
+  out += `<text x="${(left+W-right)/2}" y="${H}" text-anchor="middle">tokens of history</text>`;
   const ends = [];
   for (const [name, label] of Object.entries(METHODS)) {
     const mine = points.filter(p => p.method === name);
@@ -93,53 +163,96 @@ function drawScale(points) {
     out += `<polyline class="series" stroke="var(--${name})" points="${mine.map(p => `${x(p.size)},${y(percent(p.found, p.planted))}`).join(' ')}"/>`;
     out += mine.map(p => `<circle class="dot" r="5" fill="var(--${name})" cx="${x(p.size)}" cy="${y(percent(p.found, p.planted))}" data-tip="${label}, ${short(p.size)}\n${p.found} of ${p.planted} found in ${p.runs} run(s)"/>`).join('');
     const last = mine[mine.length-1];
-    ends.push({ label, x: x(last.size), y: y(percent(last.found, last.planted)) });
+    ends.push({ label, x:x(last.size), y:y(percent(last.found, last.planted)) });
   }
-  // Direct labels at the line ends, nudged apart so they never overlap.
+  // Labels at the line ends, pushed apart so they never overlap.
   ends.sort((a, b) => a.y - b.y).forEach((e, i) => { if (i && e.y - ends[i-1].y < 15) e.y = ends[i-1].y + 15; });
-  out += ends.map(e => `<text x="${e.x+10}" y="${e.y+4}" style="fill:var(--ink)">${e.label}</text>`).join('');
+  out += ends.map(e => `<text x="${e.x+10}" y="${e.y+4}" style="fill:var(--text)">${e.label}</text>`).join('');
   $('scale').innerHTML = out;
   $('legend').innerHTML = Object.entries(METHODS).map(([n, l]) => `<span><i style="background:var(--${n})"></i>${l}</span>`).join('');
-  $('points').innerHTML = table(['Method', 'History', 'Runs', 'Found', 'Reports that were right', 'Look-alikes reported'],
-    points.map(p => [METHODS[p.method] || esc(p.method), short(p.size), p.runs, `${p.found}/${p.planted} (${percent(p.found, p.planted)}%)`, percent(p.found, p.reported) + '%', `${p.decoys}/${p.decoys_planted}`]));
+  $('points').innerHTML = table(['method', 'history', 'runs', 'found', 'reports right', 'look-alikes reported'],
+    points.map(p => [METHODS[p.method] || esc(p.method), short(p.size), p.runs, `${p.found}/${p.planted} · ${percent(p.found, p.planted)}%`, percent(p.found, p.reported)+'%', `${p.decoys}/${p.decoys_planted}`]));
 }
 
 function drawTime(buckets) {
-  const W = 1040, H = 180, left = 52, bottom = 24, step = 600e3;
-  if (!buckets.length) { $('time').innerHTML = `<text x="${left}" y="90">Nothing sent yet.</text>`; return; }
-  const first = Date.parse(buckets[0].at), count = Math.max(12, Math.round((Date.parse(buckets[buckets.length-1].at) - first)/step) + 1);
-  const max = Math.max(1, ...buckets.map(b => b.fresh + b.cached));
-  const width = (W-left)/count, h = v => (H-bottom-8) * v / max;
-  let out = [0.5, 1].map(f => `<line class="grid" x1="${left}" x2="${W}" y1="${H-bottom-h(max*f)}" y2="${H-bottom-h(max*f)}"/><text x="${left-8}" y="${H-bottom-h(max*f)+4}" text-anchor="end">${short(Math.round(max*f))}</text>`).join('');
+  const W = 800, H = 210, left = 52, bottom = 22, step = 600e3;
+  if (!buckets.length) { $('time').innerHTML = `<text x="${left}" y="100">nothing sent yet</text>`; return; }
+  // The most recent eight hours are enough to read the shape of a run.
+  const end = Date.parse(buckets[buckets.length-1].at);
+  const shown = buckets.filter(b => end - Date.parse(b.at) < 48*step);
+  const first = Date.parse(shown[0].at), count = Math.max(18, Math.round((end-first)/step) + 1);
+  const max = Math.max(1, ...shown.map(b => b.fresh + b.cached)), width = (W-left)/count, h = v => (H-bottom-10) * v / max;
+  let out = [0.5, 1].map(f => `<line class="grid" x1="${left}" x2="${W}" y1="${H-bottom-h(max*f)}" y2="${H-bottom-h(max*f)}"/><text x="${left-8}" y="${H-bottom-h(max*f)+4}" text-anchor="end">${short(max*f)}</text>`).join('');
   out += `<line class="grid" x1="${left}" x2="${W}" y1="${H-bottom}" y2="${H-bottom}"/>`;
-  for (const b of buckets) {
-    const i = Math.round((Date.parse(b.at) - first)/step), at = left + i*width;
-    const tip = `${new Date(b.at).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}\n${short(b.fresh)} new, ${short(b.cached)} from cache`;
-    const w = Math.max(2, Math.min(24, width-2));
-    out += `<g data-tip="${tip}"><rect x="${at}" y="${H-bottom-h(b.fresh)}" width="${w}" height="${h(b.fresh)}" fill="var(--whole)"/><rect x="${at}" y="${H-bottom-h(b.fresh+b.cached)}" width="${w}" height="${Math.max(0, h(b.cached)-2)}" fill="var(--windows)"/></g>`;
+  for (const b of shown) {
+    const at = left + Math.round((Date.parse(b.at)-first)/step)*width, w = Math.max(2, Math.min(24, width-2));
+    out += `<g data-tip="${clock(b.at)}\n${short(b.fresh)} new, ${short(b.cached)} from cache"><rect x="${at}" y="${H-bottom-h(b.fresh)}" width="${w}" height="${h(b.fresh)}" fill="var(--accent-bright)"/><rect x="${at}" y="${H-bottom-h(b.fresh+b.cached)}" width="${w}" height="${Math.max(0, h(b.cached)-2)}" fill="var(--accent-deep)"/></g>`;
   }
-  out += `<text x="${left}" y="${H-6}">${new Date(first).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'})}</text>`;
+  out += `<text x="${left}" y="${H-6}">${clock(first)} EST</text><text x="${W}" y="${H-6}" text-anchor="end">${clock(end)}</text>`;
   $('time').innerHTML = out;
 }
 
 async function refresh() {
   let d;
-  try { d = await (await fetch('data.json', {cache:'no-store'})).json(); }
-  catch { $('clock').innerHTML = '<span class="bad">cannot reach the dashboard server</span>'; return; }
-  $('total').textContent = short(d.prompt + d.output);
-  $('split').textContent = `${percent(d.cached, d.prompt)}% of input from cache, ${short(d.output)} written`;
-  $('running').textContent = d.running;
-  $('running').className = d.running ? 'live' : '';
-  $('requests').textContent = `${d.requests} requests finished`;
-  $('cost').textContent = '$' + d.cost.toFixed(2);
-  const left = Math.max(0, Date.parse(d.deadline) - Date.parse(d.now));
-  $('left').textContent = left ? `${Math.floor(left/36e5)}h ${Math.floor(left%36e5/6e4)}m` : 'closed';
-  $('ends').textContent = new Date(d.deadline).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'});
-  $('clock').textContent = 'updated ' + new Date(d.now).toLocaleTimeString();
+  try { d = await (await fetch('/data.json', {cache:'no-store'})).json(); }
+  catch { $('live').textContent = '● unreachable'; $('live').className = 'pill bad'; return; }
+  const total = d.prompt + d.output, left = Math.max(0, Date.parse(d.deadline) - Date.parse(d.now));
+  // Speed over the last full half hour, from the ten-minute buckets.
+  const recent = d.timeline.filter(b => Date.parse(d.now) - Date.parse(b.at) <= 30*60e3);
+  const span = recent.length ? (Date.parse(d.now) - Date.parse(recent[0].at))/1000 : 0;
+  const rate = span > 60 ? recent.reduce((s, b) => s + b.fresh + b.cached, 0)/span : 0;
+
+  $('live').textContent = d.running ? `● ${d.running} running` : '● idle';
+  $('live').className = 'pill' + (d.running ? ' on' : '');
+  $('stamp').textContent = 'updated ' + clock(d.now) + ' EST';
+  $('cutoff').textContent = `free window ${(left/36e5).toFixed(1)}h left`;
+  if (d.credit) $('credit').textContent = d.credit;
+  $('orchid').hidden = !d.older;
+
+  $('total').textContent = short(total);
+  $('tok-of').textContent = d.goal ? '/ ' + short(d.goal) : '';
+  fill('tok-bar', 100*total/(d.goal || total || 1));
+  $('tok-pct').textContent = d.goal ? (100*total/d.goal).toFixed(1) + '% done' : '';
+  $('tok-rate').textContent = short(rate) + '/s live';
+  const eta = d.goal && rate ? (d.goal-total)/rate*1000 : 0;
+  $('tok-eta').textContent = !d.goal ? '' : total >= d.goal ? 'reached' : eta ? 'eta ' + (eta/36e5).toFixed(1) + 'h' : 'eta —';
+  const onTrack = d.goal && (total >= d.goal || (eta && eta < left));
+  $('tok-pill').textContent = onTrack ? '✓ on track' : rate ? '· behind' : '· paused';
+  $('tok-pill').className = 'pill' + (onTrack ? ' on' : '');
+
+  const done = d.points.reduce((s, p) => s + p.runs, 0), working = d.jobs.filter(j => j.running).length, todo = Math.max(0, d.planned - done - working);
+  $('done').textContent = full(done);
+  $('done-of').textContent = d.planned ? '/ ' + full(d.planned) : '';
+  fill('done-bar', percent(done, d.planned || done));
+  $('done-pct').textContent = d.planned ? percent(done, d.planned) + '% done' : '';
+  $('done-working').textContent = working + ' working';
+  $('run-pill').textContent = working ? '✓ running' : '· idle';
+  $('run-pill').className = 'pill' + (working ? ' on' : '');
+
+  const whole = d.points.filter(p => p.method === 'whole').reduce((s, p) => ({found:s.found+p.found, of:s.of+p.planted, said:s.said+p.reported, decoys:s.decoys+p.decoys, dof:s.dof+p.decoys_planted}), {found:0, of:0, said:0, decoys:0, dof:0});
+  $('hit').textContent = whole.of ? percent(whole.found, whole.of) + '%' : '—';
+  $('hit-of').textContent = `${full(whole.found)} of ${full(whole.of)}`;
+  fill('hit-bar', percent(whole.found, whole.of));
+  $('hit-right').textContent = percent(whole.found, whole.said) + '% of reports right';
+  $('hit-decoys').textContent = `${whole.decoys}/${whole.dof} look-alikes`;
+  $('hit-pill').textContent = whole.of ? '✓ measured' : '·';
+  $('hit-pill').className = 'pill' + (whole.of ? ' on' : '');
+
+  const fresh = d.prompt - d.cached;
+  fill('seg-fresh', 100*fresh/(total||1)); fill('seg-cached', 100*d.cached/(total||1)); fill('seg-output', 100*d.output/(total||1));
+  $('split').innerHTML = `<span><i style="background:var(--accent-bright)"></i>new ${short(fresh)}</span><span><i style="background:var(--accent)"></i>cached ${short(d.cached)}</span><span><i style="background:var(--accent-deep)"></i>output ${short(d.output)}</span>`;
+  $('token-rows').innerHTML = rows([['total tokens', full(total)], ['tokens/second · live', full(rate)], ['requests finished', full(d.requests)], ['tokens per request', short(total/(d.requests||1))], ['tries that failed', full(d.failed)]]);
+  $('cost').textContent = money(d.cost);
+  $('cost-rows').innerHTML = rows([['new input', money(fresh*0.1/1e6)], ['cached input', money(d.cached*0.01/1e6)], ['output', money(d.output*0.5/1e6)], ['without the cache it would be', money((d.prompt*0.1 + d.output*0.5)/1e6)]]);
+  $('q-done').textContent = full(done); $('q-working').textContent = full(working); $('q-todo').textContent = full(todo);
+  $('queue-rows').innerHTML = rows([['model', 'subq-savant-1.4'], ['keys in use', '1'], ['requests in flight', `${d.running} of 9`], ['methods compared', Object.keys(METHODS).filter(m => d.points.some(p => p.method === m)).length]]);
+  $('ends').textContent = 'free until ' + new Date(d.deadline).toLocaleString('en-US', {weekday:'short', hour:'numeric', minute:'2-digit', timeZone:'America/New_York'}) + ' EST';
+  $('clock-rows').innerHTML = rows([['until the free window closes', (left/36e5).toFixed(1) + 'h'], ['tokens · last 30 min', short(recent.reduce((s, b) => s + b.fresh + b.cached, 0))], ['projected by cutoff', short(total + rate*left/1000)], ['history sizes measured', new Set(d.points.map(p => p.size)).size]]);
+
   drawScale(d.points);
   drawTime(d.timeline);
-  $('jobs').innerHTML = table(['Job', 'Running', 'Finished', 'Failed tries', 'Tokens', 'Last activity'],
-    d.jobs.map(j => [esc(j.name), j.running ? `<span class="live">${j.running}</span>` : '0', j.requests, j.failed || '', short(j.tokens), new Date(j.last).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})]));
+  $('jobs').innerHTML = table(['job', 'running', 'finished', 'failed tries', 'tokens', 'last'],
+    d.jobs.slice(0, 200).map(j => [esc(j.name), j.running ? `<span class="live">${j.running}</span>` : '0', j.requests, j.failed || '', short(j.tokens), clock(j.last)]));
 }
 
 document.addEventListener('mousemove', e => {
@@ -147,11 +260,11 @@ document.addEventListener('mousemove', e => {
   if (!host) { tip.style.display = 'none'; return; }
   tip.textContent = host.dataset.tip;
   tip.style.display = 'block';
-  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + 'px';
-  tip.style.top = (e.clientY + 12) + 'px';
+  tip.style.left = Math.min(e.clientX+12, innerWidth-tip.offsetWidth-8) + 'px';
+  tip.style.top = (e.clientY+12) + 'px';
 });
 refresh();
-setInterval(refresh, 3000);
+setInterval(refresh, 4000);
 </script>
 </body>
 </html>
