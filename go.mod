@@ -1,3 +1,3 @@
-module github.com/koryei/flight-recorder
+module github.com/koryei/receipts
 
 go 1.27

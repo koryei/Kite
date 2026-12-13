@@ -1,6 +1,7 @@
 .env
 .env.*
-/flight-recorder
+/receipts
+/out/
 /runs/
 *.log
 .DS_Store
