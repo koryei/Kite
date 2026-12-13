@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/koryei/receipts/internal/casefile"
-	"github.com/koryei/receipts/internal/history"
-	"github.com/koryei/receipts/internal/ledger"
-	"github.com/koryei/receipts/internal/report"
-	"github.com/koryei/receipts/internal/savant"
+	"github.com/koryei/kite/internal/casefile"
+	"github.com/koryei/kite/internal/history"
+	"github.com/koryei/kite/internal/ledger"
+	"github.com/koryei/kite/internal/report"
+	"github.com/koryei/kite/internal/savant"
 )
 
 type options struct {
@@ -111,7 +111,7 @@ func (o options) client() (*savant.Client, error) {
 
 // ledgerPath is where usage is counted for the dashboard.
 func ledgerPath() string {
-	return cmp.Or(os.Getenv("RECEIPTS_LEDGER"), filepath.Join("out", "ledger.jsonl"))
+	return cmp.Or(os.Getenv("KITE_LEDGER"), filepath.Join("out", "ledger.jsonl"))
 }
 
 // record counts a client's requests under a job name.

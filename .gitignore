@@ -1,8 +1,8 @@
 .env
 .env.*
-/receipts
+/kite
 /out/
 /runs/
 *.log
 .DS_Store
-receipts-next
+kite-next

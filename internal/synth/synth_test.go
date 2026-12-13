@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/koryei/receipts/internal/casefile"
+	"github.com/koryei/kite/internal/casefile"
 )
 
 func TestPlantedIDsPointAtTheRightEvents(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/koryei/receipts/internal/ledger"
+	"github.com/koryei/kite/internal/ledger"
 )
 
 func TestCollectAddsUpUsageAndResults(t *testing.T) {

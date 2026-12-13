@@ -8,8 +8,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/koryei/receipts/internal/casefile"
-	"github.com/koryei/receipts/internal/savant"
+	"github.com/koryei/kite/internal/casefile"
+	"github.com/koryei/kite/internal/savant"
 )
 
 // Model is anything that answers a request; the tests use a stand-in.
@@ -36,7 +36,7 @@ func Ask(ctx context.Context, m Model, f *casefile.File, question string) (savan
 			{Role: "user", Content: "<case_file>\n" + text + "</case_file>"},
 			{Role: "user", Content: question},
 		},
-		CacheKey: fmt.Sprintf("receipts-%x", sha256.Sum256([]byte(text)))[:40],
+		CacheKey: fmt.Sprintf("kite-%x", sha256.Sum256([]byte(text)))[:40],
 	})
 }
 

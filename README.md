@@ -1,12 +1,12 @@
-# receipts
+# Kite
 
 **Your coding agent said it was done. Check the receipts.**
 
-[![CI](https://github.com/koryei/receipts/actions/workflows/ci.yml/badge.svg)](https://github.com/koryei/receipts/actions/workflows/ci.yml)
+[![CI](https://github.com/koryei/kite/actions/workflows/ci.yml/badge.svg)](https://github.com/koryei/kite/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 Coding agents work for hours across many sessions. Nobody reads all of it.
-`receipts` does: it gives your whole agent history to
+`kite` does: it gives your whole agent history to
 [SubQ Savant](https://subq.ai) **all at once** and shows where the agent let you
 down, with a word-for-word quote for each half of the story.
 
@@ -17,7 +17,7 @@ down, with a word-for-word quote for each half of the story.
 | **Undid a fix** | A later "cleanup" removed the guard against double charges |
 | **Made the same mistake** | It worked out why a command fails, then ran it that way again |
 
-![A receipts report: 16 findings, each drawn as an arc across 1.5 million tokens of history](docs/report.png)
+![A Kite report: 16 findings, each drawn as an arc across 1.5 million tokens of history](docs/report.png)
 
 You get a report page with a timeline, where each arc joins the two halves of a
 finding, and a ready-made block of rules to paste into `CLAUDE.md` or
@@ -28,21 +28,21 @@ made from a made-up history.
 
 You need [Go](https://go.dev) 1.27 or newer and a [SubQ](https://subq.ai) API
 key. Ready-made programs are on the
-[releases page](https://github.com/koryei/receipts/releases) if you would rather
+[releases page](https://github.com/koryei/kite/releases) if you would rather
 not install Go.
 
 ```bash
-go install github.com/koryei/receipts/cmd/receipts@latest
+go install github.com/koryei/kite/cmd/kite@latest
 export SUBQ_API_KEY=your-key
 
 cd your-project
-receipts scan                      # what is there; nothing is sent
-receipts audit                     # writes out/report.html
-receipts audit -apply CLAUDE.md    # and teaches your agent not to repeat it
-receipts ask "Why did we stop using Redis?"
+kite scan                      # what is there; nothing is sent
+kite audit                     # writes out/report.html
+kite audit -apply CLAUDE.md    # and teaches your agent not to repeat it
+kite ask "Why did we stop using Redis?"
 ```
 
-With no path, `receipts` finds the Claude Code and Codex sessions that ran in the
+With no path, `kite` finds the Claude Code and Codex sessions that ran in the
 folder you are in. You can also point it at one transcript, a folder of them, or
 an [Atrui](https://github.com/koryei/Atrui) swarm run.
 
@@ -53,8 +53,8 @@ from a model reading your history.
 ## Watch it work
 
 ```bash
-receipts dashboard          # http://127.0.0.1:28790
-receipts study              # plant the same faults in histories of several sizes
+kite dashboard          # http://127.0.0.1:28790
+kite study              # plant the same faults in histories of several sizes
 ```
 
 The dashboard shows tokens sent, requests running, cost at list price and the
@@ -89,28 +89,28 @@ seen everything.
 
 - Keys, tokens, webhooks, email addresses, IP addresses and home folder names
   are removed as the history is loaded, before anything is sent.
-- `receipts scan --show sent.txt PATH` writes out exactly what would be sent.
+- `kite scan --show sent.txt PATH` writes out exactly what would be sent.
 - Automatic redaction can miss things. Look before you send anything sensitive.
 - The history is sent to SubQ's API and nowhere else.
 
 ## Measuring it
 
-`receipts demo` writes a made-up but realistic history with known faults planted
+`kite demo` writes a made-up but realistic history with known faults planted
 in it, plus look-alikes that are not faults (a rule that was lifted, a test that
-was fixed before the claim). `receipts bench` then audits it in different ways.
-On three histories of about 1.5 million tokens, with 48 planted faults in all:
+was fixed before the claim). `kite bench` then audits it in different ways. Here every method was run on
+the same 11 histories of 0.8 to 2.8 million tokens, with 176 planted faults:
 
 | What the model sees | Faults found | Reports that were right |
 |---|---|---|
-| The whole history | **48 of 48** | **100%** |
-| Small parts in turn, keeping notes | 32 of 48 | 55% |
-| A keyword search's selection | 28 of 48 | 85% |
-| Small parts, each on its own | 11 of 48 | 24% |
+| The whole history | **93%** (164 of 176) | **97%** |
+| Small parts in turn, keeping notes | 74% (131 of 176) | 60% |
+| A keyword search's selection | 52% (91 of 176) | 78% |
+| Small parts, each on its own | 23% (40 of 176) | 25% |
 
-**Expect less than a perfect score.** In ten further runs on other made-up
-histories, reading everything found 129 of 160 faults (81%), and one run found
-only 6 of 16. These are tidier than real histories too. The method, every number
-and the limits are in [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
+**It does miss things.** Over 92 runs of reading everything, on 34 histories, it
+found 92% of faults. A typical run found 15 of 16, and the worst found 6. These
+histories are also tidier than real ones. The method, the numbers and the limits
+are in [`docs/BENCHMARK.md`](docs/BENCHMARK.md).
 
 ## Limits
 

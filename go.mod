@@ -1,3 +1,3 @@
-module github.com/koryei/receipts
+module github.com/koryei/kite
 
 go 1.27

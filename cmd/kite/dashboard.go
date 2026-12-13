@@ -10,7 +10,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/koryei/receipts/internal/dashboard"
+	"github.com/koryei/kite/internal/dashboard"
 )
 
 // serve runs the dashboard until interrupted.

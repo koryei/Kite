@@ -23,11 +23,11 @@ jobs:
           mkdir dist
           for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
             os=${target%/*} arch=${target#*/}
-            name=receipts-$os-$arch
+            name=kite-$os-$arch
             [ "$os" = windows ] && name=$name.exe
-            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "dist/$name" ./cmd/receipts
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -ldflags="-s -w" -o "dist/$name" ./cmd/kite
           done
-          (cd dist && sha256sum receipts-* > SHA256SUMS)
+          (cd dist && sha256sum kite-* > SHA256SUMS)
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

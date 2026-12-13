@@ -5,9 +5,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/koryei/receipts/internal/audit"
-	"github.com/koryei/receipts/internal/casefile"
-	"github.com/koryei/receipts/internal/synth"
+	"github.com/koryei/kite/internal/audit"
+	"github.com/koryei/kite/internal/casefile"
+	"github.com/koryei/kite/internal/synth"
 )
 
 // Model is what Compare sends requests to.

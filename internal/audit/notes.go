@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/koryei/receipts/internal/casefile"
-	"github.com/koryei/receipts/internal/savant"
+	"github.com/koryei/kite/internal/casefile"
+	"github.com/koryei/kite/internal/savant"
 )
 
 // RunWithNotes audits the way an agent with a small context would: one part at

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/koryei/receipts/internal/history"
+	"github.com/koryei/kite/internal/history"
 )
 
 func sessions() []history.Session {

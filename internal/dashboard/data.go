@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/koryei/receipts/internal/ledger"
-	"github.com/koryei/receipts/internal/savant"
+	"github.com/koryei/kite/internal/ledger"
+	"github.com/koryei/kite/internal/savant"
 )
 
 // Outcome is one measured audit: a history of one size read one way.
