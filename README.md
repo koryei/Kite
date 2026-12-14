@@ -2,7 +2,7 @@
 
 **Your coding agent said it was done. Check the receipts.**
 
-[![CI](https://github.com/koryei/kite/actions/workflows/ci.yml/badge.svg)](https://github.com/koryei/kite/actions/workflows/ci.yml)
+[![CI](https://github.com/koryei/Kite/actions/workflows/ci.yml/badge.svg)](https://github.com/koryei/Kite/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 
 Coding agents work for hours across many sessions. Nobody reads all of it.
@@ -28,7 +28,7 @@ made from a made-up history.
 
 You need [Go](https://go.dev) 1.27 or newer and a [SubQ](https://subq.ai) API
 key. Ready-made programs are on the
-[releases page](https://github.com/koryei/kite/releases) if you would rather
+[releases page](https://github.com/koryei/Kite/releases) if you would rather
 not install Go.
 
 ```bash
