@@ -119,13 +119,26 @@ func askJSON(ctx context.Context, m Model, f *casefile.File, task string, into a
 
 // crossExamine drops the findings the model can argue away.
 func (r *Result) crossExamine(ctx context.Context, m Model, f *casefile.File) error {
-	listed := make([]map[string]any, len(r.Findings))
-	for i, x := range r.Findings {
+	keep, reasons, err := examine(ctx, m, f, r.Findings, &r.Usage)
+	if err != nil {
+		return err
+	}
+	r.Findings, r.Rejected = applyVerdicts(r.Findings, keep, reasons, r.Rejected)
+	return nil
+}
+
+// examine puts one batch of findings to the model, with f as the case file in
+// front of it, and reports for each finding in order whether it survived and
+// the model's reason when it did not. Findings are numbered from one within the
+// batch, because the model only ever sees this batch.
+func examine(ctx context.Context, m Model, f *casefile.File, findings []Finding, usage *savant.Usage) ([]bool, []string, error) {
+	listed := make([]map[string]any, len(findings))
+	for i, x := range findings {
 		listed[i] = map[string]any{"n": i + 1, "type": x.Type, "title": x.Title, "setup": x.Setup, "proof": x.Proof}
 	}
 	encoded, err := json.Marshal(listed)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	var answer struct {
 		Verdicts []struct {
@@ -134,8 +147,8 @@ func (r *Result) crossExamine(ctx context.Context, m Model, f *casefile.File) er
 			Reason string `json:"reason"`
 		} `json:"verdicts"`
 	}
-	if err := askJSON(ctx, m, f, crossTask+string(encoded), &answer, &r.Usage); err != nil {
-		return err
+	if err := askJSON(ctx, m, f, crossTask+string(encoded), &answer, usage); err != nil {
+		return nil, nil, err
 	}
 	dropped := map[int]string{}
 	for _, v := range answer.Verdicts {
@@ -143,14 +156,40 @@ func (r *Result) crossExamine(ctx context.Context, m Model, f *casefile.File) er
 			dropped[v.N-1] = v.Reason
 		}
 	}
-	var kept []Finding
-	for i, x := range r.Findings {
-		if reason, ok := dropped[i]; ok {
-			r.Rejected = append(r.Rejected, Rejected{Finding: x, Reason: "cross-examination: " + reason})
-		} else {
-			kept = append(kept, x)
-		}
+	keep := make([]bool, len(findings))
+	reasons := make([]string, len(findings))
+	for i := range findings {
+		reason, ok := dropped[i]
+		keep[i] = !ok
+		reasons[i] = reason
 	}
-	r.Findings = kept
-	return nil
+	return keep, reasons, nil
+}
+
+// applyVerdicts keeps the findings the verdicts held and records the rest as
+// rejected, leaving the order of the kept ones as it was.
+func applyVerdicts(findings []Finding, keep []bool, reasons []string, rejected []Rejected) ([]Finding, []Rejected) {
+	var kept []Finding
+	for i, x := range findings {
+		if keep[i] {
+			kept = append(kept, x)
+			continue
+		}
+		rejected = append(rejected, Rejected{Finding: x, Reason: "cross-examination: " + reasons[i]})
+	}
+	return kept, rejected
+}
+
+// CrossExamine argues against findings with f in front of the model, and
+// reports the ones that survived, the ones it dropped with the reason, and what
+// the arguing cost. The bench uses it to re-examine findings against a second
+// excerpt that holds the excuses the first excerpt missed.
+func CrossExamine(ctx context.Context, m Model, f *casefile.File, findings []Finding) ([]Finding, []Rejected, savant.Usage, error) {
+	var usage savant.Usage
+	keep, reasons, err := examine(ctx, m, f, findings, &usage)
+	if err != nil {
+		return nil, nil, usage, err
+	}
+	kept, rejected := applyVerdicts(findings, keep, reasons, nil)
+	return kept, rejected, usage, nil
 }
