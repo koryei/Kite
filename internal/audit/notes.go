@@ -30,7 +30,7 @@ func RunWithNotes(ctx context.Context, m Model, whole *casefile.File, parts []*c
 					Findings []Finding `json:"findings"`
 					Notes    string    `json:"notes"`
 				}
-				task := fmt.Sprintf(notesTask, definitions, kind, focus[kind], notes)
+				task := fmt.Sprintf(notesTask, Definitions, kind, focus[kind], notes)
 				if errs[i] = askJSON(ctx, m, part, task, &answer, &usage[i]); errs[i] != nil {
 					return
 				}
