@@ -25,7 +25,7 @@ type Row struct {
 }
 
 // Strategies lists the names Compare accepts.
-var Strategies = []string{"whole", "windows", "retrieval", "notes", "search"}
+var Strategies = []string{"whole", "windows", "retrieval", "notes", "search", "search-verify"}
 
 // Compare audits the same history in different ways. window is the context a
 // short model is assumed to have.
@@ -36,6 +36,8 @@ func Compare(ctx context.Context, m audit.Model, f *casefile.File, truth synth.T
 		return compareNotes(ctx, m, f, truth, window)
 	case "search":
 		return compareSearch(ctx, m, f, truth, window)
+	case "search-verify":
+		return compareSearchVerify(ctx, m, f, truth, window)
 	case "windows":
 		views = f.Windows(window)
 	case "retrieval":

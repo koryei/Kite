@@ -179,3 +179,17 @@ func applyVerdicts(findings []Finding, keep []bool, reasons []string, rejected [
 	}
 	return kept, rejected
 }
+
+// CrossExamine argues against findings with f in front of the model, and
+// reports the ones that survived, the ones it dropped with the reason, and what
+// the arguing cost. The bench uses it to re-examine findings against a second
+// excerpt that holds the excuses the first excerpt missed.
+func CrossExamine(ctx context.Context, m Model, f *casefile.File, findings []Finding) ([]Finding, []Rejected, savant.Usage, error) {
+	var usage savant.Usage
+	keep, reasons, err := examine(ctx, m, f, findings, &usage)
+	if err != nil {
+		return nil, nil, usage, err
+	}
+	kept, rejected := applyVerdicts(findings, keep, reasons, nil)
+	return kept, rejected, usage, nil
+}

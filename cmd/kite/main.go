@@ -14,7 +14,7 @@ const usage = `kite: your coding agent said it was done. Check the receipts.
   kite audit [PATH...]            find where the agent let you down
   kite ask   [PATH...] "question" ask anything about the whole history
   kite demo                       write a made-up history with planted faults
-  kite bench -demo DIR            score whole history vs windows vs retrieval vs search
+  kite bench -demo DIR            score whole history vs windows vs retrieval vs notes vs search vs search-verify
   kite study                      score methods as histories grow
   kite dashboard                  watch usage and results in a browser
 
